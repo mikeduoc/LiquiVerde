@@ -48,13 +48,10 @@ En una instalación existente, ejecuta `npm.cmd run generate`, `npm.cmd run migr
 
 ## Uso de IA
 
-Durante el desarrollo de LiquiVerde se utilizaron ChatGPT
-y OpenAI Codex como herramientas de asistencia técnica
+Durante el desarrollo de LiquiVerde se utilizo
+Codex como herramienta de asistencia técnica
 para la planificación, arquitectura, implementación,
 depuración, documentación y pruebas automatizadas.
 
 Los resultados fueron comprobados mediante compilaciones,
 pruebas automatizadas y verificaciones funcionales.
-
-El registro detallado de la asistencia recibida se
-encuentra en [docs/AI_USAGE.md](docs/AI_USAGE.md).
