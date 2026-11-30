@@ -35,9 +35,6 @@ La migración se registra en SQLite. El seed se puede repetir. Las compilaciones
 
 Consulta [arquitectura](docs/ARCHITECTURE.md), [alcance](docs/REQUIREMENTS.md), [datos](docs/DATA_SOURCES.md) y [diseño de algoritmos](docs/ALGORITHMS.md).
 
-## Uso de IA
-
-Codex participó en planificación, implementación, generación de datos simulados y pruebas. El registro se encuentra en [Uso de IA](docs/AI_USAGE.md).
 
 ## Ubicación de SQLite y pruebas
 
