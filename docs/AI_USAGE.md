@@ -1,0 +1,2 @@
+# Uso de IA
+Codex asistió en la lectura de la consigna, auditoría del entorno, propuesta de arquitectura, revisión de escalas de la mochila y construcción de esta fase. Generó código, migración mediante Prisma, dataset ficticio, documentación y pruebas. Ejecutó las verificaciones descritas en el informe de fase. Las decisiones de alcance y los pesos metodológicos fueron aprobados por el usuario. Los datos generados por IA son simulados.

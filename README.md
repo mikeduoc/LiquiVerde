@@ -1,0 +1,38 @@
+# LiquiVerde
+
+Base ejecutable de una aplicación de compras sostenibles para Chile. La web muestra el estado de conexión y seis productos simulados consultados desde SQLite. La búsqueda, los cálculos de ahorro, los algoritmos y las integraciones externas corresponden a fases futuras.
+
+## Ejecutar en Windows con PowerShell
+
+Instala Node.js 24 con npm. Desde la raíz de una copia nueva ejecuta:
+
+```powershell
+Copy-Item .env.example .env
+npm.cmd ci
+npm.cmd run generate
+npm.cmd run migrate
+npm.cmd run seed
+npm.cmd run dev
+```
+
+Abre http://127.0.0.1:5173. La API escucha en http://127.0.0.1:3000/api y Swagger en http://127.0.0.1:3000/api/docs. La consola que ejecuta dev mantiene ambos servidores activos. Ctrl+C detiene la sesión. También se pueden iniciar por separado con dev:api y dev:web.
+
+## Configuración y comprobaciones
+
+DATABASE_URL indica un archivo SQLite local con prefijo file: y ruta relativa a apps/api/prisma/. PORT configura el puerto del backend y el destino del proxy de desarrollo. La fase actual funciona con datos locales y no requiere claves de API.
+
+```powershell
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+Invoke-RestMethod http://127.0.0.1:3000/api/health
+Invoke-RestMethod http://127.0.0.1:5173/api/products
+```
+
+La migración se registra en SQLite. El seed se puede repetir. Las compilaciones quedan en apps/api/dist y apps/web/dist. Para servir los artefactos desde la raíz, inicia el backend con `node apps/api/dist/main.js`, sirve apps/web/dist como contenido estático y dirige /api al backend en el mismo origen. Conserva la base en disco persistente. El despliegue público queda para una fase posterior.
+
+Consulta [arquitectura](docs/ARCHITECTURE.md), [alcance](docs/REQUIREMENTS.md), [datos](docs/DATA_SOURCES.md) y [diseño de algoritmos](docs/ALGORITHMS.md).
+
+## Uso de IA
+
+Codex participó en planificación, implementación, generación de datos simulados y pruebas. El registro se encuentra en [Uso de IA](docs/AI_USAGE.md).

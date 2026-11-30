@@ -1,0 +1,4 @@
+body { margin: 0; background: #f6f8f4; color: #193329; font: 1rem/1.5 system-ui, sans-serif; }
+main { max-width: 44rem; margin: auto; padding: 2rem 1.25rem; }
+ul { padding: 0; list-style: none; }
+li { padding: .8rem 0; border-top: 1px solid #cad5ca; }

@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Product {
+  id String @id
+  name String
+  brand String?
+  group String
+  quantity Float
+  unit String
+  source String
+  classification String
+  prices PriceObservation[]
+  evidence SustainabilityEvidence[]
+}
+
+model PriceObservation {
+  id String @id
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  clp Int
+  source String
+  classification String
+}
+
+model SustainabilityEvidence {
+  id String @id
+  productId String
+  product Product @relation(fields: [productId], references: [id])
+  dimension String
+  value Float?
+  source String
+  classification String
+  @@unique([productId, dimension])
+}

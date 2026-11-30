@@ -1,0 +1,80 @@
+[
+  {
+    "id": "demo-01",
+    "name": "Arroz largo",
+    "brand": null,
+    "group": "arroz",
+    "quantity": 1,
+    "unit": "kg",
+    "clp": 1490,
+    "environment": 0.5,
+    "social": 0.4,
+    "source": "Escenario ficticio LiquiVerde",
+    "classification": "simulado"
+  },
+  {
+    "id": "demo-02",
+    "name": "Arroz integral",
+    "brand": null,
+    "group": "arroz",
+    "quantity": 1,
+    "unit": "kg",
+    "clp": 1790,
+    "environment": null,
+    "social": null,
+    "source": "Escenario ficticio LiquiVerde",
+    "classification": "simulado"
+  },
+  {
+    "id": "demo-03",
+    "name": "Lentejas",
+    "brand": null,
+    "group": "legumbres",
+    "quantity": 1,
+    "unit": "kg",
+    "clp": 2250,
+    "environment": 0.5,
+    "social": null,
+    "source": "Escenario ficticio LiquiVerde",
+    "classification": "simulado"
+  },
+  {
+    "id": "demo-04",
+    "name": "Garbanzos",
+    "brand": null,
+    "group": "legumbres",
+    "quantity": 0.5,
+    "unit": "kg",
+    "clp": 1300,
+    "environment": null,
+    "social": 0.4,
+    "source": "Escenario ficticio LiquiVerde",
+    "classification": "simulado"
+  },
+  {
+    "id": "demo-05",
+    "name": "Leche entera",
+    "brand": null,
+    "group": "leche",
+    "quantity": 1,
+    "unit": "L",
+    "clp": 1190,
+    "environment": 0.5,
+    "social": null,
+    "source": "Escenario ficticio LiquiVerde",
+    "classification": "simulado"
+  },
+  {
+    "id": "demo-06",
+    "name": "Leche descremada",
+    "brand": null,
+    "group": "leche",
+    "quantity": 1,
+    "unit": "L",
+    "clp": 1250,
+    "environment": null,
+    "social": null,
+    "source": "Escenario ficticio LiquiVerde",
+    "classification": "simulado"
+  }
+]

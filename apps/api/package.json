@@ -1,0 +1,30 @@
+{
+  "name": "@liquiverde/api",
+  "private": true,
+  "scripts": {
+    "dev": "node --watch --require ts-node/register src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && jest --runInBand",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "seed": "node -r ts-node/register prisma/seed.ts",
+    "premigrate": "node -r ts-node/register prisma/prepare.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.12",
+    "@nestjs/core": "11.2.12",
+    "@nestjs/platform-express": "11.2.12",
+    "@nestjs/swagger": "11.4.8",
+    "@prisma/adapter-libsql": "6.19.3",
+    "@prisma/client": "6.19.3",
+    "dotenv": "17.2.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "jest": "30.5.2",
+    "prisma": "6.19.3",
+    "supertest": "7.3.2",
+    "ts-node": "10.9.2"
+  }
+}

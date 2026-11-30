@@ -1,0 +1,6 @@
+# Alcance
+La consigna privada pide una aplicación full-stack de análisis de productos y listas optimizadas (pp. 1 y 4), una elección de stack admitida (p. 2), APIs públicas a elección (p. 3), al menos dos algoritmos y una entrega reproducible con dataset y documentación de IA (p. 4). La funcionalidad pesa 50 %, los algoritmos 30 % y la calidad 20 %, con bonus de hasta 10 % (p. 5). La prioridad recomendada es optimizar compras con datos y fórmulas explicables (p. 6).
+
+El cálculo de ahorro e impacto figura como bonus en p. 1 y entregable en p. 4. Se acordó incluirlo en el proyecto final. También se aprobaron Chile, CLP enteros, interfaz adaptable en español, consulta por nombre y código manual, los tres algoritmos, unas 100 referencias y catálogo local ante fallos externos. Cámara, dashboard y comparador se reservan para fases posteriores.
+
+La fase 1 entrega únicamente la base ejecutable y un catálogo de demostración. Docker, CI, PWA, Playwright, el diseño definitivo y Open Food Facts quedan pendientes.
