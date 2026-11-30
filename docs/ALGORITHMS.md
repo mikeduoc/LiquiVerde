@@ -9,3 +9,7 @@ Con señales faltantes, calcular cada media sobre la evidencia disponible y publ
 Con denominadores variables, conservar en los estados de programación dinámica costos, prioridades y sumas ponderadas con sus denominadores. Podar únicamente estados con dominancia demostrada para la misma cobertura. Guardar predecesores para reconstrucción. Contrastar con enumeración exhaustiva en instancias pequeñas y medir memoria y tiempo hasta 30 necesidades, 10 alternativas y 500.000 CLP antes de adoptar esos límites.
 
 El scoring futuro explicará sus componentes por producto. La sustitución comparará opciones equivalentes por costo total para la cantidad requerida y evidencia comparable. El ahorro será la diferencia firmada de costos de cestas equivalentes. Sin factores comparables de emisiones, informar variación en puntos ambientales. Una puntuación no representa kg CO₂e.
+
+## Normalización implementada en el catálogo
+
+La cantidad comparable se obtiene dividiendo los gramos por 1000 para expresarlos en kg y los mililitros por 1000 para expresarlos en L. kg, L y unidad mantienen su cantidad. El precio comparable en CLP es el precio entero del envase dividido por esa cantidad. La API conserva el cociente sin redondear y la interfaz lo muestra al CLP más cercano. Por ejemplo, 1290 CLP por 500 g equivalen a 2580 CLP/kg. Los grupos del dataset exigen la misma categoría y dimensión de medida. Las unidades incompatibles carecen de conversión.

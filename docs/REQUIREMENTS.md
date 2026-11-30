@@ -4,3 +4,5 @@ La consigna privada pide una aplicación full-stack de análisis de productos y 
 El cálculo de ahorro e impacto figura como bonus en p. 1 y entregable en p. 4. Se acordó incluirlo en el proyecto final. También se aprobaron Chile, CLP enteros, interfaz adaptable en español, consulta por nombre y código manual, los tres algoritmos, unas 100 referencias y catálogo local ante fallos externos. Cámara, dashboard y comparador se reservan para fases posteriores.
 
 La fase 1 entrega únicamente la base ejecutable y un catálogo de demostración. Docker, CI, PWA, Playwright, el diseño definitivo y Open Food Facts quedan pendientes.
+
+La fase 003 implementa el catálogo local, sus 100 productos simulados, búsqueda, categorías, paginación y consulta manual por código. El precio por unidad comparable y la procedencia se exponen con las observaciones. La integración externa y los algoritmos de negocio permanecen planificados.

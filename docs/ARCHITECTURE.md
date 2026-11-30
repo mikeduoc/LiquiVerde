@@ -25,3 +25,19 @@ En la auditoría 002.2, la versión máxima publicada de Prisma 6 fijaba deepmer
 Jest 30.5.2 era la última versión estable consultada. La cadena de cobertura mantiene test-exclude 7 y copias afectadas de glob y minimatch. test-exclude 8 tampoco resuelve por sí solo minimatch y está fuera del rango que solicita babel-plugin-istanbul. Se conserva Jest sin degradación ni overrides. Revisar los paquetes padres antes de incorporar CI con entradas externas.
 
 npm audit pasó de 22 a 21 entradas (18 moderadas y 3 altas). Con --omit=dev quedan 3 altas relacionadas con un mismo aviso de effect. La verificación final en Windows comprende 17 pruebas Jest y 10 Vitest. Los avisos originales son GHSA-ggr8-5vv4-36mx, GHSA-7589-6fvf-x4pw, GHSA-3g3m-2fjr-6pw4 y GHSA-g3hv-75wg-m249.
+
+## Catálogo local
+
+La migración 0002 añade categoría, descripción, código opcional único y claves de búsqueda a Product. PriceObservation gana la fecha ISO del precio. Las columnas nuevas permiten null para conservar filas anteriores a la migración. El seed carga la nueva metadata de los seis identificadores originales y los 94 adicionales. La categoría es una clave de una taxonomía fija. El grupo conserva las equivalencias según tipo de producto y dimensión de medida.
+
+| Ruta | Contrato |
+|---|---|
+| GET /api/products | Responde con items, page, pageSize y total. q busca una subcadena en nombre o marca. category usa un ID del catálogo. page admite 1–10000 y pageSize 1–50, con valores predeterminados 1 y 20. sort acepta name-asc o name-desc. SQLite ordena por nombre y desempata por ID ascendente. |
+| GET /api/products/:id | Devuelve envase, grupo, descripción, observaciones de precio y evidencias con clasificación y procedencia. |
+| GET /api/products/barcode/:code | Busca un código local, admite códigos de prueba TEST-NNN y formatos numéricos de 8, 12, 13 o 14 dígitos. |
+| GET /api/categories | Devuelve los diez pares id y name de la taxonomía. |
+| GET /api/health | Informa del estado del proceso. |
+
+La búsqueda admite hasta 80 caracteres y preserva los acentos. El seed guarda claves NFC en minúsculas para comparar el catálogo sin distinguir mayúsculas. En las filas antiguas sin claves se usa la comparación de SQLite, que distingue el caso fuera de ASCII. Se rechazan caracteres de control, porcentajes, guiones bajos y barras invertidas en q. Una página fuera del resultado devuelve items vacío y el total. Las entradas inválidas reciben 400 y los detalles o códigos válidos ausentes reciben 404. Swagger documenta estos contratos en /api/docs.
+
+Jest cubre consulta SQLite, validación, idempotencia y endpoints con bases aisladas. Vitest conserva los controles de acceso de Vite y valida los contratos consumidos por React. Las alertas npm de la fase anterior permanecen en el árbol de Prisma y en las dependencias de desarrollo de Jest.

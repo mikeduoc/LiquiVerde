@@ -12,6 +12,11 @@ model Product {
   id String @id
   name String
   brand String?
+  category String?
+  description String?
+  barcode String? @unique
+  searchName String?
+  searchBrand String?
   group String
   quantity Float
   unit String
@@ -19,6 +24,7 @@ model Product {
   classification String
   prices PriceObservation[]
   evidence SustainabilityEvidence[]
+  @@index([category, name, id])
 }
 
 model PriceObservation {
@@ -26,6 +32,7 @@ model PriceObservation {
   productId String
   product Product @relation(fields: [productId], references: [id])
   clp Int
+  observedOn String?
   source String
   classification String
 }

@@ -27,7 +27,10 @@ afterEach(async () => {
 });
 function initialize() {
   const sqlite = new DatabaseSync(settings().file);
-  try { sqlite.exec(fs.readFileSync(path.join(databaseDirectory,'migrations/0001_catalog/migration.sql'),'utf8')); }
+  try {
+    for (const name of ['0001_catalog', '0002_catalog_details'])
+      sqlite.exec(fs.readFileSync(path.join(databaseDirectory,'migrations',name,'migration.sql'),'utf8'));
+  }
   finally { sqlite.close(); }
   db = new Database();
 }
@@ -57,7 +60,7 @@ test('carga idempotente con evidencia ausente',async () => {
   expect(await db.sustainabilityEvidence.count({where:{value:null}})).toBeGreaterThan(0);
 });
 test.each([
-  ['duplicado',{id:rows[0].id}], ['precio',{clp:-1}], ['unidad',{unit:'g'}],
+  ['duplicado',{id:rows[0].id}], ['precio',{clp:-1}], ['unidad',{unit:'cm'}],
   ['grupo incompatible',{unit:'L'}], ['evidencia',{environment:1.5}],
   ['cantidad',{quantity:0}], ['clasificación',{classification:'real'}], ['fuente',{source:''}]
 ])('rechaza %s y conserva filas',async (_, invalid) => {
@@ -76,6 +79,92 @@ test('salud y catálogo persistido',async () => {
     await app.init();
     await request(app.getHttpServer()).get('/api/health').expect(200,{process:'up'});
     const res = await request(app.getHttpServer()).get('/api/products').expect(200);
-    expect(res.body).toHaveLength(rows.length);
+    expect(res.body.total).toBe(rows.length);
+    expect(res.body.items).toHaveLength(20);
   } finally { await app.close(); }
+});
+describe('catálogo ampliado', () => {
+  let app;
+  beforeAll(async () => {
+    const old = process.env.DATABASE_URL;
+    process.env.DATABASE_URL = 'file:./' + process.env.LIQUIVERDE_TEST_DIR + '/catalog suite.db';
+    try {
+      initialize();
+      try { await loadDataset(db, rows); } finally { await db.$disconnect(); db = undefined; }
+      app = await NestFactory.create(AppModule,{logger:false});
+      app.setGlobalPrefix('api');
+      await app.init();
+    } finally {
+      if (old === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = old;
+    }
+  });
+  afterAll(async () => { if (app) await app.close(); });
+  const get = path => request(app.getHttpServer()).get('/api/' + path);
+
+  test('busca nombre en mayúsculas y minúsculas', async () => {
+    const first = await get('products?q=ma%C3%ADz').expect(200);
+    const upper = await get('products?q=MA%C3%8DZ').expect(200);
+    expect(first.body.total).toBe(5);
+    expect(upper.body).toEqual(first.body);
+  });
+  test('busca por marca', async () => {
+    const res = await get('products?q=VALLE').expect(200);
+    expect(res.body.total).toBeGreaterThan(0);
+    expect(res.body.items.every(item => item.brand.includes('Valle'))).toBe(true);
+  });
+  test('búsqueda vacía', async () => {
+    const res = await get('products?q=inexistente').expect(200);
+    expect(res.body).toEqual({items:[], page:1, pageSize:20, total:0});
+  });
+  test('categorías y filtro', async () => {
+    expect((await get('categories').expect(200)).body).toHaveLength(10);
+    const res = await get('products?category=aceites').expect(200);
+    expect(res.body.total).toBe(10);
+    expect(res.body.items.every(item => item.category === 'aceites')).toBe(true);
+  });
+  test('paginación y desempate estable por id', async () => {
+    const first = await get('products?q=penne&pageSize=2').expect(200);
+    const second = await get('products?q=penne&pageSize=2&page=2').expect(200);
+    const ids = [...first.body.items,...second.body.items].map(item => item.id);
+    expect(ids).toHaveLength(4);
+    expect(ids).toEqual([...new Set(ids)].sort());
+  });
+  test.each(['page=0','pageSize=51','sort=unknown','category=unknown','q=%25'])('rechaza %s',async query => {
+    await get('products?' + query).expect(400);
+  });
+  test('detalle con precio unitario, fecha, procedencia y evidencia desconocida', async () => {
+    const res = await get('products/demo-02').expect(200);
+    expect(res.body.prices[0]).toMatchObject({ observedOn: rows[1].observedOn, source: rows[1].priceSource,
+      comparable:{clp:1790,unit:'kg'} });
+    expect(res.body.evidence.map(item => item.value)).toEqual([null,null]);
+    expect(res.body.source).toBe(rows[1].source);
+  });
+  test('detalle inexistente', async () => { await get('products/demo-inexistente').expect(404); });
+  test('código local', async () => {
+    expect((await get('products/barcode/test-001').expect(200)).body.id).toBe('demo-01');
+  });
+  test('código inexistente y formato inválido', async () => {
+    await get('products/barcode/TEST-999').expect(404);
+    await get('products/barcode/invalid').expect(400);
+  });
+});
+test('dataset de 100 productos con diez por categoría', () => {
+  expect(rows).toHaveLength(100);
+  const counts = Object.groupBy(rows,row => row.category);
+  expect(Object.keys(counts)).toHaveLength(10);
+  expect(Object.values(counts).every(group => group.length === 10)).toBe(true);
+});
+test('código duplicado se rechaza antes de persistir', async () => {
+  initialize();
+  await expect(loadDataset(db,[rows[0],{...rows[1],barcode:rows[0].barcode}])).rejects.toThrow('Código duplicado');
+  expect(await db.product.count()).toBe(0);
+});
+test('normalización de envases y precio comparable', () => {
+  const { normalizeQuantity, unitPrice } = require('../dist/catalog-data');
+  expect(normalizeQuantity(750,'ml')).toEqual({amount:0.75,unit:'L'});
+  expect(normalizeQuantity(1,'kg')).toEqual(normalizeQuantity(1000,'g'));
+  expect(unitPrice(1290,500,'g')).toEqual({clp:2580,unit:'kg'});
+  expect(unitPrice(1290,6,'unidad')).toEqual({clp:215,unit:'unidad'});
+  expect(unitPrice(1290,1,'cm')).toBeNull();
 });
