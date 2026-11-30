@@ -45,3 +45,16 @@ Después de actualizar desde la base inicial, detén los procesos locales que us
 ## Actualizar el catálogo
 
 En una instalación existente, ejecuta `npm.cmd run generate`, `npm.cmd run migrate` y `npm.cmd run seed` antes de reiniciar los servicios. La migración `0002_catalog_details` añade columnas y conserva los registros. El seed actualiza los identificadores de demostración y conserva los demás. `TEST-001` es un código de prueba del arroz de demostración. La búsqueda, paginación y formatos de respuesta se describen en [Arquitectura](docs/ARCHITECTURE.md).
+
+## Uso de IA
+
+Durante el desarrollo de LiquiVerde se utilizaron ChatGPT
+y OpenAI Codex como herramientas de asistencia técnica
+para la planificación, arquitectura, implementación,
+depuración, documentación y pruebas automatizadas.
+
+Los resultados fueron comprobados mediante compilaciones,
+pruebas automatizadas y verificaciones funcionales.
+
+El registro detallado de la asistencia recibida se
+encuentra en [docs/AI_USAGE.md](docs/AI_USAGE.md).
