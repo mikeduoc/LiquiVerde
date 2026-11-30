@@ -1,2 +1,4 @@
 # Uso de IA
 Codex asistió en la lectura de la consigna, auditoría del entorno, propuesta de arquitectura, revisión de escalas de la mochila y construcción de esta fase. Generó código, migración mediante Prisma, dataset ficticio, documentación y pruebas. Ejecutó las verificaciones descritas en el informe de fase. Las decisiones de alcance y los pesos metodológicos fueron aprobados por el usuario. Los datos generados por IA son simulados.
+
+En 002.1 Codex auditó dependencias, configuración y reproducibilidad. En 002.2 implementó el aislamiento de Vite, las validaciones de SQLite, dataset y HTTP y sus pruebas. Contrastó los avisos con el registro npm y GitHub Advisory Database, ensayó Prisma 7 en una copia temporal y verificó compilación, lint, instalación reproducible y conservación de un registro testigo en una copia de SQLite. Los resultados y riesgos residuales se recogen en ARCHITECTURE.md.
