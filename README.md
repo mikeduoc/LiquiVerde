@@ -50,8 +50,8 @@ En una instalación existente, ejecuta `npm.cmd run generate`, `npm.cmd run migr
 
 Durante el desarrollo de LiquiVerde se utilizo
 Codex como herramienta de asistencia técnica
-para la planificación, arquitectura, implementación,
-depuración, documentación y pruebas automatizadas.
+para la arquitectura, implementación,
+depuración y pruebas automatizadas.
 
 Los resultados fueron comprobados mediante compilaciones,
 pruebas automatizadas y verificaciones funcionales.
