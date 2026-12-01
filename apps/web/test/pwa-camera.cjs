@@ -12,7 +12,7 @@ async function run() {
   const fixture = await writeBarcode(code, { format:'EAN-8', scale:5, addQuietZones:true });
   assert.ok(fixture.image, fixture.error);
   const barcode = 'data:image/png;base64,' + Buffer.from(await fixture.image.arrayBuffer()).toString('base64');
-  const browser = await openEdge(origin);
+  const browser = await openEdge(new URL('/#/codigo', origin).href);
   const { cdp } = browser;
   await cdp.send('Page.enable');
   await cdp.send('Network.enable');
@@ -40,7 +40,7 @@ async function run() {
   },value);
 
   try {
-    await go('#/codigo','Consultar por código');
+    await has('Consultar por código');
     const native = await evaluate(async () => ({
       available: typeof window.BarcodeDetector === 'function',
       formats: await window.BarcodeDetector?.getSupportedFormats().catch(() => [])

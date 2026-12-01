@@ -20,6 +20,34 @@ El registro npm presenta 7.10.1 como la última versión estable de Prisma 7 y o
 
 Las 18 entradas moderadas se relacionan con glob y minimatch de Jest. Son relevantes al ejecutar pruebas con configuración o patrones no confiables. El workflow usa permisos de lectura, evita persistir credenciales y usa `pull_request` para verificar el código propuesto. [Aviso de glob](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · [Aviso de minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249)
 
-La separación del runtime reduce la exposición de las alertas observadas. La fase verifica una entrega local. Antes de autorizar alojamiento público quedan pendientes la revisión del sistema operativo de las imágenes, del proxy, del control de abuso y del servicio de alojamiento y su volumen.
+En 009 se verificó la separación del runtime. El escaneo del sistema operativo, el proxy, el control de abuso y el alojamiento se documentan en la auditoría de 012.
 
 En 010, el endpoint de comparación limita la selección a cuatro IDs locales y valida cantidad y unidad. El almacenamiento del navegador valida versión y estructura antes de usar datos y deja en el servidor la decisión sobre precios, scoring y optimización. Los registros locales son modificables y carecen de autenticación. La auditoría npm registró 18 entradas moderadas y tres altas relacionadas con la cadena ya documentada. [Planificación local](PLANNING.md)
+
+## Auditoría final de 012
+
+Al 1 de diciembre de 2026, npm audit conserva 18 entradas moderadas de desarrollo y tres altas derivadas del aviso de Effect. El runtime de la API excluye la CLI de Prisma y Effect. Se mantuvo el pin exacto de Prisma 7.10.1 mientras su actualización está abierta. El inicializador conserva Effect y procesa archivos del repositorio con la red deshabilitada. Ejecuta el CI solo con dependencias y código revisados. [Aviso de Effect](https://github.com/advisories/GHSA-7589-6fvf-x4pw) · [Seguimiento de Prisma](https://github.com/prisma/orm/issues/31125)
+
+### Imágenes Docker
+
+Trivy 0.76.2 escaneó archivos locales de las imágenes Linux amd64 con la base de avisos del 1 de diciembre de 2026. Se usaron archivos de imagen en modo offline porque Docker Scout solicitó autenticación. El recuento usa pares CVE y paquete, por lo que un aviso puede aparecer en varias bibliotecas del mismo origen.
+
+| Imagen | Altas y críticas antes | Altas y críticas después |
+|---|---|---|
+| Nginx 1.30.8 sobre Alpine | 6 altas del sistema operativo | 0 altas y 0 críticas. Quedan 4 medias del sistema. |
+| API Node 24.22.3 sobre Debian | 38 altas y 1 crítica del sistema. 6 altas de npm incluido en la imagen base. | 32 altas y 1 crítica del sistema. Trivy informó cero avisos en el inventario npm de la imagen. |
+| Inicializador Node 24.22.3 sobre Debian | 469 altas y 20 críticas del sistema. 7 altas en componentes npm. | 32 altas y 1 crítica del sistema. 7 altas en componentes npm, seis del CLI de npm y una de Effect. |
+
+Se actualizó `libxml2` en Alpine a 2.13.9-r5. El runtime y el inicializador aplican los parches de Debian para PAM, zstd y zlib. El runtime prescinde de npm y npx. El Node ejecutado incluye Undici 7.30.2, diferente del 6.28.0 señalado dentro de npm. El inicializador usa ahora Bookworm slim con OpenSSL y los archivos de migración y seed, lo que elimina las herramientas del sistema de la imagen completa de construcción. [Aviso de Alpine](https://security.alpinelinux.org/vuln/CVE-2026-11979) · [zlib](https://security-tracker.debian.org/tracker/CVE-2026-85091) · [Node 24.22.3](https://nodejs.org/en/blog/release/v24.22.3/)
+
+- La alerta crítica CVE-2023-45853 corresponde a MiniZip. Debian documenta que el componente vulnerable no se compila en el paquete `zlib1g` de Bookworm. Se comprobó la ausencia de archivos MiniZip en ambas imágenes finales. [Aviso de Debian](https://security-tracker.debian.org/tracker/CVE-2023-45853)
+- Las 32 altas restantes del sistema en cada imagen Debian corresponden a ocho CVE de util-linux, gzip, ACL, systemd, ncurses y Perl, sin parche de Bookworm en la base consultada. En el perfil auditado los contenedores carecen de privilegios para montar dispositivos, `systemd-homed` no se ejecuta y la API carece de rutas que invoquen utilidades de terminal o descompriman archivos con esos binarios. El inicializador opera solo sobre archivos controlados y un volumen local. Estas medidas limitan la exposición y los avisos siguen pendientes del proveedor. [util-linux](https://security-tracker.debian.org/tracker/CVE-2026-53613) · [gzip](https://security-tracker.debian.org/tracker/CVE-2026-41992) · [ACL](https://security-tracker.debian.org/tracker/CVE-2026-54369) · [systemd](https://security-tracker.debian.org/tracker/CVE-2026-16742) · [ncurses](https://security-tracker.debian.org/tracker/CVE-2025-69720) · [Perl](https://security-tracker.debian.org/tracker/CVE-2026-9538)
+
+Antes de abrir el sitio al público, repite el análisis sobre las imágenes que se ejecutarán. Instala los parches disponibles y registra la aplicabilidad y la aceptación de cualquier riesgo residual. El sistema anfitrión, Docker y Caddy instalados en el VPS se revisan por separado. El perfil se comprobó en loopback con una CA de ensayo. [Pasos de publicación](DEPLOYMENT.md#publicación-en-un-vps)
+
+### Exposición pública
+
+- El perfil `compose.public.yaml` desactiva Swagger, sus assets y los formatos JSON y YAML. Nginx queda en loopback y Caddy es el único servicio HTTP público del perfil documentado. En el smoke se comprueban las rutas privadas, la ausencia de Swagger y las cabeceras del perfil.
+- Nginx admite cuerpos de hasta 100 KiB, aplica plazos de lectura y de conexión y devuelve 429 al agotar la cuota. La API dispone de 20 solicitudes por segundo con ráfaga de 40 y el optimizador de 2 por segundo con ráfaga de 8. Las cuotas son globales por instancia y pueden afectar a usuarios legítimos durante abuso. Nginx limpia `Forwarded` y `X-Forwarded-For`. Nest sigue validando entradas y la mochila limita a 30 necesidades, presupuesto de 500.000 CLP, 3 millones de transiciones y 250.000 estados retenidos. Open Food Facts conserva un tope propio de 12 consultas por minuto y proceso.
+- Caddy aplica HSTS, CSP, una política de referencia y permisos que limitan la cámara al origen y desactivan geolocalización y micrófono. WASM se carga bajo el mismo origen con permiso explícito de compilación en CSP. El código de barras se decodifica en memoria y el lector alternativo se distribuye con el build de Vite. El worker verifica la integridad de los recursos precargados, revalida sus propios recursos de entrada y espera el cierre de las vistas antiguas para actualizar. La caché se limita a recursos estáticos y el WASM se carga bajo demanda.
+- Los nombres SQLite se validan y el arranque rechaza archivos y directorios redirigidos o enlaces duros. Las referencias privadas, SQLite y `.env` quedan fuera de los artefactos públicos. El workflow mantiene `contents: read`, credenciales del checkout sin persistir y acciones fijadas por SHA. [Perfil HTTPS y respaldo](DEPLOYMENT.md#alojamiento-y-perfil-público)

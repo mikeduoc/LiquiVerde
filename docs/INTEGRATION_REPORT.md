@@ -1,27 +1,32 @@
 # Integración del núcleo de LiquiVerde
 
-Base da5f7520031b9d4e6ab573f3130c616e1e937af2 en main. La consulta de la rama remota con git ls-remote confirmó el mismo SHA. El documento de Grupo Lagos de seis páginas es la fuente oficial. Los umbrales, la moneda, las reglas de comparabilidad, los datos simulados y los límites de cálculo son decisiones del proyecto.
+La fase 008 partió de `da5f7520031b9d4e6ab573f3130c616e1e937af2`. El documento de Grupo Lagos de seis páginas es la fuente oficial. Los umbrales, la moneda, las reglas de comparabilidad, los datos simulados y los límites de cálculo son decisiones del proyecto.
 
 ## Matriz de cumplimiento
+
+Estado validado en la revisión del Objetivo 5 de la fase 012. `git ls-remote` confirmó `a41c907ccb3bf2b1e833d19d0abbbcd8bbac3d4d` como el commit de `main` en GitHub. Las correcciones de esta revisión están en el árbol local. Los apartados posteriores registran los resultados de cada fase. [Código publicado](https://github.com/mikeduoc/LiquiVerde/tree/a41c907ccb3bf2b1e833d19d0abbbcd8bbac3d4d)
 
 | Requisito oficial | Página y clase | Estado | Archivos y endpoints | Evidencia | Límites y pendientes |
 |---|---|---|---|---|---|
 | Plataforma de retail full-stack y análisis de producto y sostenibilidad | 1, 4 · obligatorio | Implementado | product-view.tsx, catalog.ts, analysis.ts, scoring.ts. GET /api/products/:id y /api/products/:id/analysis | Jest base y scoring. Ficha en Edge | Evidencias simuladas o reportadas y cobertura explícita |
-| Obtener productos por código de barras o búsqueda | 1, 4 · obligatorio con dos vías admitidas | Implementado | catalog-view.tsx, product-view.tsx, catalog.ts. GET /api/products y /api/products/barcode/:code/analysis | Nombre y marca en navegador. Casos de código y errores en Jest y Edge | Cámara reservada como extensión. La web es adaptable |
+| Obtener productos por código de barras o búsqueda | 1, 4 · obligatorio con dos vías admitidas | Implementado | catalog-view.tsx, product-view.tsx, camera-scanner.tsx. GET /api/products y /api/products/barcode/:code/analysis | Búsqueda, código manual, lector controlado y casos de error en Jest, Vitest y Edge | Cámara física pendiente de verificación |
 | Generar listas optimizadas por criterios | 1, 4 · obligatorio | Implementado | shopping.tsx, shopping.ts, shopping-model.ts, knapsack.ts. POST /api/shopping-lists/optimize | HTTP, navegador, 300 instancias exhaustivas | Un producto por necesidad, envases enteros, límites explícitos |
 | Ahorro e impacto | 1 y 5 · bonus. 4 · entregable funcional | Implementado según la interpretación conservadora de la p. 4 | shopping-model.ts y shopping.tsx. POST /api/shopping-lists/optimize | Ahorro firmado, omisión, comparación entre necesidades cubiertas e indicadores en Jest y Edge | Impacto en puntos comparables, sin factores de emisión. Precios simulados |
 | Sustitución inteligente | 1 · bonus. 4 · algoritmo elegible | Implementado | substitution.ts, substitution-ranking.ts, substitution.tsx. GET /api/products/:id/substitutes | Orden, elegibilidad y procedencia en Jest. Reemplazo explícito en Edge | Comparabilidad culinaria y evidencia parcial. Aptitud dietaria sin verificar |
-| Dashboard de ahorros e impacto | 1 · bonus | Pendiente | — | — | Requiere persistencia para un historial fiel |
-| Comparador de productos y alternativas | 1 · bonus | Comparación de sustitutos disponible. Comparador independiente pendiente | substitution.tsx y GET /api/products/:id/substitutes | Edge y suite de sustitución | Alcance actual por necesidad con producto original |
+| Dashboard de ahorros e impacto | 1 · bonus | Implementado | dashboard.tsx, local-storage.ts, PLANNING.md | planning.test.ts y flujo Edge | Agregados de simulaciones guardadas por origen |
+| Comparador de productos y alternativas | 1 · bonus | Implementado | comparison.tsx, comparison.ts y GET /api/comparisons/products | Jest y Edge | Dos a cuatro productos del catálogo local |
 | Mapa y optimización de rutas | 1, 4 · bonus | Pendiente | — | — | Requiere ubicaciones, disponibilidad, costos de viaje y origen verificable |
 | Planificación temporal y recompensas | 4 · bonus | Pendiente | — | — | Modelos y datos propios por definir |
 | Frontend, backend y almacenamiento dentro de opciones permitidas | 2 · obligatorio | Implementado | apps/web, apps/api, esquema Prisma y lockfile | npm ci, builds y SQLite aislado | React + Vite, NestJS y SQLite son opciones elegidas |
 | APIs públicas para fuentes externas a elección | 3 · criterio tecnológico y proveedores sugeridos | Open Food Facts integrado | open-food-facts.ts y GET /api/products/barcode/:code/analysis | Jest y Edge con mocks. Lecturas reales en 004 staging y 005 producción | Cobertura variable. Catálogo y optimización funcionan sin el proveedor |
 | Al menos dos de tres algoritmos | 4 · obligatorio como conjunto | Mochila, scoring y sustitución implementados | knapsack.ts, scoring.ts, substitution-ranking.ts y endpoints respectivos | Suites de dominio, integración y navegador | Cada motor documenta denominadores, comparabilidad y límites |
-| Repositorio GitHub/GitLab, código fuente, README y dataset | 4 · entregable obligatorio | GitHub y entregables presentes en la base remota. Correcciones 008 verificadas en el árbol local | README.md, data/products.json, apps, docs | SHA remoto más instalación limpia y seed | La publicación de las correcciones 008 requiere autorización |
-| README con ejecución local, despliegue, variables, APIs, algoritmos y uso de IA | 4 · obligatorio | Disponible | README.md, .env.example, ALGORITHMS.md, AI_USAGE.md | Ejecución local reproducida de extremo a extremo | Instrucciones de artefactos y proxy para futuro despliegue. Alojamiento real es bonus |
+| Repositorio GitHub/GitLab, código fuente, README y dataset | 4 · entregable obligatorio | Publicado | README.md, data/products.json, apps, docs, docker y compose.yaml | SHA de GitHub y archivos versionados en ese árbol. El seed y el catálogo se prueban con Jest | Las correcciones documentales 012 siguen locales |
+| README con ejecución local, despliegue, variables, APIs, algoritmos y uso de IA | 4 · obligatorio | Disponible | README.md, .env.example, DEPLOYMENT.md, ALGORITHMS.md, AI_USAGE.md | Revisiones de ejecución con npm y Compose. Fórmulas contrastadas con el código y las pruebas | El alojamiento público se evalúa por separado como bonus |
 | Aplicación clara, algoritmos correctos, estructura, errores y documentación | 5 · evaluación del núcleo | Verificado funcionalmente | Vistas React, módulos Nest, suites y documentos | Pruebas, código revisado, Edge y copias de SQLite | 50 % funcionalidad, 30 % algoritmos, 20 % calidad. La calificación corresponde a Grupo Lagos |
-| Docker y Compose, alojamiento gratuito/cloud, PWA, pruebas y extras | 2 y 5 · bonus | Pruebas disponibles. Resto pendiente | apps/api/test, apps/web/src/*.test.ts y apps/web/test/browser.cjs | Suites sin internet y flujo Edge | +10 % figura como bloque. La rúbrica no asigna porcentajes por bonus |
+| Docker y Docker Compose | 2, 5 · bonus | Implementado | compose.yaml, docker/, DEPLOYMENT.md | Construcción, healthchecks y smoke HTTP verificados en fases anteriores | Servicio publicado localmente en loopback |
+| PWA | 2 · bonus | Implementado | apps/web/pwa, apps/web/src/pwa.tsx, apps/web/test/pwa-camera.cjs | Manifiesto, instalación reconocida por Edge y recarga offline en 011 | Lanzamiento desde icono instalado pendiente de comprobación |
+| Pruebas automatizadas | 5 · bonus | Implementado | apps/api/test, apps/web/src/*.test.ts y .github/workflows/ci.yml | 190 pruebas aprobadas en esta revisión, incluida la enumeración de 300 escenarios | El +10 % figura como bloque en la rúbrica |
+| Alojamiento gratuito o cloud | 2, 5 · bonus | Pendiente | DEPLOYMENT.md, compose.public.yaml, docker/Caddyfile | Perfil público probado en loopback con TLS de ensayo y SQLite persistente | Pendiente contratación autorizada y publicación |
 | Priorizar optimización, datos realistas, fórmulas y UX sencilla | 6 · recomendaciones | Aplicadas | Dataset, ALGORITHMS.md y UI_UX.md | Escenarios reproducibles, procedencia y vistas | Las señales simuladas no acreditan sostenibilidad comercial |
 
 ## Arquitectura y consistencia
@@ -69,7 +74,7 @@ Vite conserva fs.strict, su raíz acotada y exclusiones verificadas con archivos
 
 npm audit registró 21 entradas, 18 moderadas y 3 altas. Con --omit=dev quedan effect, @prisma/config y prisma, procedentes de un aviso. Prisma 7.10.1 fija effect 3.20.0 y el cliente declara la CLI como peer opcional. La revisión no encontró esquemas de Effect construidos a partir de peticiones en los controladores. La severidad y la presencia en el árbol de producción justifican una revisión de distribución antes de publicar y comprobar si una actualización compatible elimina la cadena. Las 18 entradas de desarrollo se relacionan con glob y minimatch transitivos de Jest. Revisar sus versiones antes de ejecutar pruebas con patrones o configuraciones ajenos. El informe no acredita seguridad de un despliegue público. [Effect](https://github.com/advisories/GHSA-7589-6fvf-x4pw) · [glob](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) · [minimatch](https://github.com/advisories/GHSA-g3hv-75wg-m249)
 
-## Propuesta de fases restantes
+## Propuesta histórica al cierre de 008
 
 | Elemento | Clasificación y valor | Complejidad, dependencias y datos | Riesgo | Prioridad |
 |---|---|---|---|---|
@@ -87,7 +92,7 @@ npm audit registró 21 entradas, 18 moderadas y 3 altas. Con --omit=dev quedan e
 | Rutas | Bonus pp. 1 y 4. Valor potencial alto | Alta. Mapa, matriz de desplazamiento y precios por tienda | Optimización basada en datos de disponibilidad incompletos | 7 |
 | Despliegue público | Bonus pp. 2 y 5. Valor alto para evaluación | Media. Build estático, proxy HTTPS, disco persistente y verificación de dependencias | Exposición, abuso de cuotas y pérdida de SQLite en disco efímero | Después de empaquetado y revisión de seguridad |
 
-## Cierre de fase
+## Cierre de fase 008
 
 Se verificaron el núcleo funcional, los tres algoritmos, las regresiones, los contratos HTTP, la instalación aislada y la integridad de SQLite. La matriz identifica la publicación de estas correcciones como el pendiente de entrega. El despliegue público queda sujeto a una revisión de las dependencias de producción. El primer paso recomendado es preparar la entrega reproducible y confirmar su revisión antes de avanzar a Docker, Compose y CI.
 
@@ -139,3 +144,16 @@ Componentes nuevos en apps/web/src: comparison, comparison-selection, dashboard 
 Windows y una copia limpia en Linux aprobaron build de API y web, ESLint, 110 pruebas Jest y 63 Vitest. La secuencia Linux incluyó npm ci, generación, migración y seed. La comprobación local inicial de rutas se actualizó para aceptar el dashboard y mantener el caso de ruta ajena. El script temporal Linux se repitió tras corregir un retorno de carro añadido al último comando al pasarlo desde PowerShell. Actionlint aprobó el workflow.
 
 `git diff --check` pasó. Quedaron 25 archivos modificados y 15 nuevos en el árbol local. El SHA-256 de SQLite coincidió con el inicial. Se cerraron los procesos y se retiraron contenedores, imágenes etiquetadas, redes y el volumen de pruebas de la fase. La siguiente comprobación recomendada es publicar con autorización y verificar la primera ejecución de CI para 010.
+
+## Verificación de fórmulas y entregables en 012
+
+Pasaron 110 pruebas Jest y 80 Vitest, incluida la prueba que compara 300 escenarios con una enumeración independiente. En una ejecución HTTP local, `TEST-001` obtuvo 71,86 puntos y cobertura completa. Para 1 kg de arroz, la mochila eligió 1.470 CLP frente a 1.490 CLP del original, con 20 CLP de ahorro, +30 puntos ambientales y 0 puntos sociales. El ranking asignó 84 puntos al mismo sustituto. El dataset conserva 100 registros distribuidos en 10 categorías y 17 grupos compatibles, con siete códigos de prueba únicos. [Fórmulas y ejemplos](ALGORITHMS.md) · [Procedencia](DATA_SOURCES.md)
+
+## Cierre de seguridad, despliegue y cumplimiento en 012
+
+| Objetivo | Evidencia | Condición pendiente |
+|---|---|---|
+| 1. Auditoría | npm audit y Trivy sobre imágenes de Linux amd64. Parches de Alpine y Debian, inicializador reducido, límites de Nginx y Swagger desactivado en el perfil público. | Revisar los avisos residuales al preparar la versión pública y registrar su resolución o aceptación según su aplicabilidad. [Seguridad](SECURITY.md#auditoría-final-de-012) |
+| 2. Despliegue | Compose con SQLite persistente y Caddy. DigitalOcean, Hetzner y Railway contrastados con precios y condiciones oficiales. Se verificaron TLS local y acceso real de la API a Open Food Facts. | Provisionar con autorización, comprobar certificado y DNS públicos, verificar recuperación en el VPS. [Procedimiento](DEPLOYMENT.md#publicación-en-un-vps) |
+| 3. Verificación | Copia limpia de Windows con npm ci, migraciones, seed, ESLint, ambos builds, 110 Jest y 80 Vitest con los 300 escenarios. Compose local y público, smoke, 308 de HTTP a HTTPS, 413 para cuerpo excesivo y 429 al alcanzar la cuota del optimizador. Edge de escritorio y móvil emulado, 42 verificaciones responsive, PWA instalable y sin conexión y cámara controlada con WASM. SQLite mantuvo 100 productos y los IDs de las dos migraciones después de recrear los contenedores. Se verificó un respaldo íntegro y su restauración en un volumen de Compose separado. | Cámara física, inicio desde icono instalado y certificado de un dominio real por confirmar. CI de `a41c907` aprobado. La revisión local de 012 espera su propio CI. [CI publicado](https://github.com/mikeduoc/LiquiVerde/actions/runs/46592761347) |
+| 4. Cumplimiento | Entregables obligatorios implementados y matriz contrastada con las seis páginas de la consigna. Bonus implementados de sustitución, comparador, dashboard, cálculo de ahorro e impacto, Docker, PWA y pruebas. | Publicación autorizada de los cambios de 012. Bonus pendientes de alojamiento, mapas y rutas, planificación temporal y recompensas. [Matriz de cumplimiento](#matriz-de-cumplimiento) |

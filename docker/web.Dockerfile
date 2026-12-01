@@ -10,6 +10,7 @@ COPY apps/web/src ./apps/web/src
 RUN npm run build --workspace @liquiverde/web
 
 FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+RUN apk add --no-cache 'libxml2>=2.13.9-r5'
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/apps/web/dist /srv/web
 USER nginx

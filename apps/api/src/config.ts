@@ -29,5 +29,7 @@ export function settings(env = process.env) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT debe estar entre 1 y 65535.');
   const host = env.API_HOST ?? '127.0.0.1';
   if (host !== '127.0.0.1' && host !== '0.0.0.0') throw new Error('API_HOST debe ser 127.0.0.1 o 0.0.0.0.');
-  return { port, host, file, url: pathToFileURL(file).href, schemaUrl: input };
+  const swagger = env.SWAGGER_ENABLED ?? 'true';
+  if (swagger !== 'true' && swagger !== 'false') throw new Error('SWAGGER_ENABLED debe ser true o false.');
+  return { port, host, swaggerEnabled: swagger === 'true', file, url: pathToFileURL(file).href, schemaUrl: input };
 }

@@ -84,8 +84,10 @@ async function localServers() {
 
 async function openEdge(base) {
   const edgePath = process.env.LIQUIVERDE_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+  const trustedKey = process.env.LIQUIVERDE_TEST_TLS_SPKI;
+  const certificateFlag = trustedKey ? ['--ignore-certificate-errors-spki-list=' + trustedKey] : [];
   const edge = launch(edgePath,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
-    '--remote-debugging-port=0','--user-data-dir='+profile,base]);
+    '--remote-debugging-port=0','--user-data-dir='+profile,...certificateFlag,base]);
   const debugPort = await until(() => readFileSync(join(profile,'DevToolsActivePort'),'utf8').trim().split('\n')[0], 'puerto Edge');
   const debug = 'http://127.0.0.1:' + debugPort;
   const page = await until(async () => (await (await fetch(debug+'/json')).json()).find(row=>row.type==='page'&&row.url.startsWith(base)), 'página Edge');

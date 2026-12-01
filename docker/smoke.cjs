@@ -1,7 +1,9 @@
 const assert = require('node:assert/strict');
 
-const base = process.argv[2] ?? 'http://127.0.0.1:8080';
-const expectedProducts = Number(process.argv[3] ?? 100);
+const args = process.argv.slice(2);
+const publicProfile = args.includes('--public');
+const [base = 'http://127.0.0.1:8080', productCount = '100'] = args.filter(arg => arg !== '--public');
+const expectedProducts = Number(productCount);
 
 async function get(path, options = {}, status = 200) {
   const response = await fetch(new URL(path, base), { signal: AbortSignal.timeout(5000), ...options });
@@ -61,14 +63,36 @@ async function run() {
   assert.equal((await optimize(1500)).status, 'feasible');
   assert.equal((await optimize(0)).status, 'infeasible');
 
-  assert.match(await (await get('/api/docs')).text(), /Swagger UI/i);
-  await get('/api/docs/swagger-ui.css');
-  const spec = await json('/api/docs-json');
-  assert.equal(Object.keys(spec.paths).length, 10);
+  if (publicProfile) {
+    assert.equal(new URL(base).protocol, 'https:');
+    for (const response of [home, manifestResponse, worker, await get('/api/health')]) {
+      assert.match(response.headers.get('strict-transport-security'), /max-age=2592000/);
+      const policy = response.headers.get('content-security-policy');
+      assert.match(policy, /script-src 'self' 'wasm-unsafe-eval'/);
+      assert.match(policy, /frame-ancestors 'none'/);
+      assert.equal(response.headers.get('permissions-policy'), 'camera=(self), microphone=(), geolocation=()');
+      assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(response.headers.get('x-powered-by'), null);
+    }
+    for (const path of ['/api/docs', '/api/docs/swagger-ui.css', '/api/docs-json', '/api/docs-yaml']) {
+      await get(path, {}, 404);
+    }
+    await get('/api/shopping-lists/optimize', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ignored: 'a'.repeat(102400) })
+    }, 413);
+  } else {
+    assert.match(await (await get('/api/docs')).text(), /Swagger UI/i);
+    await get('/api/docs/swagger-ui.css');
+    const spec = await json('/api/docs-json');
+    assert.equal(Object.keys(spec.paths).length, 10);
+  }
   await get('/.env', {}, 404);
   await get('/references/Test_tecnico_Software_Engineer_I.txt', {}, 404);
   await get('/apps/api/prisma/liquiverde.db', {}, 404);
-  console.log('Frontend, proxy, diez operaciones, Swagger, comparador y rutas privadas verificados.');
+  console.log(publicProfile ? 'Frontend, proxy, API, PWA, cabeceras HTTPS y Swagger desactivado verificados.'
+    : 'Frontend, proxy, diez operaciones, Swagger, comparador y rutas privadas verificados.');
 }
 
 run().catch(error => { console.error(error); process.exitCode = 1; });

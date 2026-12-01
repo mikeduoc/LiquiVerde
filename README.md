@@ -15,6 +15,8 @@ docker compose ps -a
 
 Abre http://127.0.0.1:8080 cuando web y API figuren saludables y `initialize` haya terminado con código 0. Swagger está en http://127.0.0.1:8080/api/docs. Si Docker Desktop rechaza 8080, ejecuta `$env:WEB_PORT = '18092'` en PowerShell, repite el arranque y abre http://127.0.0.1:18092. Para detener los servicios y conservar SQLite, ejecuta `docker compose down`. La primera construcción descarga las imágenes y las dependencias. [Guía de Docker y CI](docs/DEPLOYMENT.md)
 
+El perfil público agrega HTTPS con Caddy, desactiva Swagger y conserva SQLite en un volumen de Compose. La guía incluye los costos actuales, el respaldo y los pasos previos a publicar. [Alojamiento y perfil público](docs/DEPLOYMENT.md#alojamiento-y-perfil-público)
+
 ### Opción con Node.js y npm en PowerShell
 
 Instala Node.js 24 con npm. Desde la raíz de una copia nueva ejecuta:
@@ -32,7 +34,7 @@ Abre http://127.0.0.1:5173. La API escucha en http://127.0.0.1:3000/api y Swagge
 
 ## Configuración y comprobaciones
 
-DATABASE_URL selecciona un nombre de archivo SQLite bajo el directorio autorizado. `SQLITE_STORAGE=local` usa apps/api/prisma y Compose fija `volume` para usar /app/storage. `PORT` configura la API y el proxy de desarrollo. `API_HOST` acepta 127.0.0.1, valor local predeterminado, o 0.0.0.0, usado expresamente por Compose en su red de servicios. El catálogo y las pruebas funcionan con datos locales. La consulta externa solo requiere conexión a internet y no usa claves. `OFF_TIMEOUT_MS` configura el timeout (4000 ms por defecto, 100–15000). `OFF_CONTACT_EMAIL` admite un correo público de contacto opcional para la ejecución con npm.
+DATABASE_URL selecciona un nombre de archivo SQLite bajo el directorio autorizado. `SQLITE_STORAGE=local` usa apps/api/prisma y Compose fija `volume` para usar /app/storage. `PORT` configura la API y el proxy de desarrollo. `API_HOST` acepta 127.0.0.1, valor local predeterminado, o 0.0.0.0, usado expresamente por Compose en su red de servicios. `SWAGGER_ENABLED` acepta `true` o `false`, con `true` para el arranque local predeterminado y `false` en el perfil público de Compose. El catálogo y las pruebas funcionan con datos locales. La consulta externa solo requiere conexión a internet y no usa claves. `OFF_TIMEOUT_MS` configura el timeout (4000 ms por defecto, 100–15000). `OFF_CONTACT_EMAIL` admite un correo público de contacto opcional para la ejecución con npm.
 
 ```powershell
 npm.cmd run lint
@@ -69,9 +71,11 @@ depuración y pruebas automatizadas.
 Los resultados fueron comprobados mediante compilaciones,
 pruebas automatizadas y verificaciones funcionales.
 
+El [registro de asistencia por fase](docs/AI_USAGE.md) detalla las aportaciones de Codex y su verificación.
+
 ## Análisis y consulta externa
 
-En instalaciones existentes basta reiniciar API y web con el código nuevo. El análisis reutiliza el catálogo migrado en la fase anterior. Usa `TEST-001` para comprobar la ficha local sin internet.
+Con la API en marcha y el catálogo cargado, usa `TEST-001` para comprobar la ficha local sin consultar Open Food Facts.
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:3000/api/products/demo-01/analysis
@@ -116,9 +120,17 @@ Invoke-RestMethod 'http://127.0.0.1:3000/api/products/demo-01/substitutes?quanti
 
 Los costos y las señales son simulados. Consulta las reglas en [Algoritmos](docs/ALGORITHMS.md).
 
+## Algoritmos y fórmulas
+
+- **Scoring de sostenibilidad.** El precio unitario se puntúa dentro de su escenario. Las señales simuladas de ambiente y sociedad se multiplican por 100. Con cobertura completa se suman las puntuaciones multiplicadas por sus pesos. Si faltan dimensiones, esa suma se divide por el peso disponible y se informa la cobertura.
+- **Mochila multiobjetivo.** Dentro del presupuesto, maximiza primero la prioridad de las necesidades opcionales cubiertas y después la utilidad ponderada de costo, ambiente y sociedad. Los envases se redondean hacia arriba y el costo efectivo multiplica el número de envases por su precio.
+- **Sustitución inteligente.** Ordena productos equivalentes para una cantidad concreta según costo efectivo y evidencia comparable. El ranking conserva el peso total como denominador y muestra la cobertura de cada alternativa.
+
+El **ahorro simulado** es el costo original de las necesidades cubiertas menos el costo optimizado. El porcentaje divide ese ahorro por el costo original comparable positivo y multiplica por 100. El gasto evitado por omisiones se informa aparte. Ambiente y sociedad se comparan en puntos. [Fórmulas, ejemplos y pruebas](docs/ALGORITHMS.md) · [Agregados del dashboard](docs/PLANNING.md#historial-y-agregados)
+
 ## Navegación y verificación visual
 
-La navegación usa rutas con fragmento, como `/#/catalogo`, `/#/producto/demo-01`, `/#/codigo` y `/#/lista`. Se pueden recargar directamente sin reglas especiales de reescritura. El borrador, las preferencias de optimización y el último cálculo se conservan al navegar durante la sesión de la pestaña. Al recargar se inicia un borrador nuevo.
+La navegación usa rutas con fragmento, como `/#/catalogo`, `/#/producto/demo-01`, `/#/codigo` y `/#/lista`. Se pueden recargar directamente sin reglas especiales de reescritura. El navegador conserva el borrador, el presupuesto y las preferencias al recargar en el mismo origen. El último cálculo permanece en memoria mientras la aplicación está abierta. Usa **Guardar optimización** para recuperarlo desde el historial después de una recarga.
 
 Para repetir el flujo y generar las capturas, usa Edge y la base de demostración cargada. El script arranca servidores propios en puertos libres y los cierra al terminar. Puedes configurar `LIQUIVERDE_EDGE` si el ejecutable está en otra ruta.
 

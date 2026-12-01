@@ -20,3 +20,7 @@ En 009 Codex consultó las referencias oficiales, preparó los Dockerfiles, Comp
 En 010 Codex implementó el comparador con las funciones de compra existentes, persistencia validada por origen, historial explícito y agregados de simulaciones. También amplió las pruebas HTTP, Vitest y Edge y documentó la metodología y las limitaciones. [Planificación local](PLANNING.md)
 
 En 011 Codex implementó el escáner con confirmación manual, la alternativa local ZXing-WASM y la PWA con caché acotada. Creó los iconos a partir de la identidad de LiquiVerde y añadió pruebas de cámara controlada, instalación y uso sin conexión. [Cámara y PWA](DEPLOYMENT.md#cámara-y-pwa)
+
+En el Objetivo 5 de 012 Codex contrastó las fórmulas y reglas con la implementación, reprodujo los ejemplos por HTTP, revisó el dataset y actualizó la documentación y la matriz de entregables. [Verificación](INTEGRATION_REPORT.md#verificación-de-fórmulas-y-entregables-en-012)
+
+En los objetivos 1 a 4 de 012 Codex examinó avisos de npm y de las imágenes, aplicó parches específicos, preparó el perfil HTTPS y ejecutó pruebas de regresión, seguridad, navegador y persistencia SQLite. Consultó condiciones y precios oficiales de alojamiento. [Seguridad](SECURITY.md#auditoría-final-de-012) · [Despliegue](DEPLOYMENT.md#alojamiento-y-perfil-público)

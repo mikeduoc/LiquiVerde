@@ -1,0 +1,7 @@
+services:
+  api:
+    environment:
+      SWAGGER_ENABLED: "false"
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
