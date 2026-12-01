@@ -16,6 +16,11 @@ export function toWeights(value: PreferencesValue): Weights {
     social: Number(value.social) / 100
   };
 }
+export function validPreferences(value: PreferencesValue) {
+  const values = Object.values(value);
+  return values.every(text => /^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(text) && Number(text) >= 0 && Number(text) <= 100) &&
+    Math.abs(values.reduce((sum, text) => sum + Number(text), 0) - 100) <= 1e-7;
+}
 export function Preferences({ value, onChange }: { value: PreferencesValue; onChange: (weights: PreferencesValue) => void }) {
   const [profile, setProfile] = useState<keyof typeof presets | 'Personalizado'>('Equilibrado');
   return <>
@@ -27,7 +32,7 @@ export function Preferences({ value, onChange }: { value: PreferencesValue; onCh
       {Object.keys(presets).map(name => <option key={name}>{name}</option>)}<option>Personalizado</option>
     </select></label>
     <div className="preference-fields">{(Object.keys(preferenceLabels) as (keyof Weights)[]).map(key =>
-      <label key={key}>{preferenceLabels[key]} (%) <input type="number" required min="0" max="100" step="0.01" value={value[key]}
+      <label key={key}>{preferenceLabels[key]} (%) <input type="number" required min="0" max="100" step="0.01" value={value[key]} aria-invalid={!validPreferences(value)}
         onChange={event => { setProfile('Personalizado'); onChange({ ...value, [key]: event.target.value }); }} /></label>)}</div>
   </>;
 }

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Product } from './api';
-import { defaultPreferences, Preferences, toWeights } from './preferences';
+import { defaultPreferences, Preferences, toWeights, validPreferences } from './preferences';
 import type { Draft } from './shopping-draft';
 import { substitutes, type Alternative, type SubstitutionResult } from './substitution-api';
 
-const money = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
+import { Icon, Notice, Tag, money, percent } from './ui';
 const number = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4 });
-const percent = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 1 });
 const signed = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const labels = { cheapest: 'Menor costo efectivo', environmental: 'Mejora ambiental', social: 'Mejora social', preferences: 'Mejora según tus pesos' };
 
@@ -15,11 +14,11 @@ function AlternativeList({ rows, title, onChoose, replacing }: {
 }) {
   if (!rows.length) return null;
   return <section>
-    <h4>{title}</h4>
-    <ol>{rows.map(row => {
+    <h3>{title}</h3>
+    <ol className="substitute-grid">{rows.map(row => {
       const item = row.candidate;
-      return <li key={item.productId}>
-        <strong>{item.name}</strong>
+      return <li key={item.productId} className="substitute-card">
+        <div className="section-heading"><strong>{item.name}</strong><Tag tone={row.eligible ? 'green' : 'amber'}>{percent.format(row.coverage)} de cobertura</Tag></div>
         <p>{item.packages} envase(s) de {number.format(item.packageQuantity)} {item.packageUnit} · {number.format(item.acquired)} {item.unit} adquiridos
           · Excedente {number.format(item.excess)} {item.unit}</p>
         <p>{money.format(item.cost)} total · {money.format(item.unitPrice)}/{item.unit} · {item.price.source}, {item.price.observedOn}</p>
@@ -28,8 +27,8 @@ function AlternativeList({ rows, title, onChoose, replacing }: {
         <p>Ambiental · {row.environmental ? signed.format(row.environmental.difference) + ' puntos' : 'Desconocida o no comparable'}
           {' · Social · '}{row.social ? signed.format(row.social.difference) + ' puntos' : 'Desconocida o no comparable'}</p>
         <p>Utilidad del ranking · {number.format(row.score)}/100 · Cobertura · {percent.format(row.coverage)}</p>
-        <ul>{row.explanation.map(reason => <li key={reason}>{reason}</li>)}</ul>
-        <button type="button" onClick={() => onChoose(row)}>{replacing ? 'Reemplazar en la lista por ' : 'Agregar a la lista '}{item.name}</button>
+        <details className="limitations"><summary>Por qué aparece esta alternativa</summary><ul>{row.explanation.map(reason => <li key={reason}>{reason}</li>)}</ul></details>
+        <button type="button" className="button button-secondary" onClick={() => onChoose(row)}>{replacing ? 'Reemplazar en la lista por ' : 'Agregar a la lista '}{item.name}</button>
       </li>;
     })}</ol>
   </section>;
@@ -52,7 +51,7 @@ export function Substitution({ product, draft, onChoose }: {
   const units = unit === 'g' || unit === 'kg' ? ['g','kg'] : unit === 'ml' || unit === 'L' ? ['ml','L'] : [unit];
   function edit() { setResult(undefined); setCartError(''); setCartMessage(''); setError(''); }
   async function submit() {
-    if (active.current) return;
+    if (active.current || !validPreferences(preferences)) return;
     const controller = new AbortController();
     active.current = controller;
     edit();
@@ -78,10 +77,10 @@ export function Substitution({ product, draft, onChoose }: {
     }
   }
 
-  return <section aria-labelledby="substitution-title">
-    <h3 id="substitution-title">Alternativas para {product.name}</h3>
+  return <section className="surface substitution-panel" aria-labelledby="substitution-title">
+    <h2 id="substitution-title">Alternativas para {product.name}</h2>
     <form className="shopping-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
-      <fieldset disabled={loading}>
+      <fieldset disabled={loading} className="substitution-form">
         <legend>Cantidad y preferencias de sustitución</legend>
         <label>Cantidad requerida <input required type="number" min="0.000001" step="any" value={quantity}
           onChange={event => { setQuantity(event.target.value); edit(); }} /></label>
@@ -89,26 +88,31 @@ export function Substitution({ product, draft, onChoose }: {
           {units.map(value => <option key={value}>{value}</option>)}
         </select></label>
         <Preferences value={preferences} onChange={next => { setPreferences(next); edit(); }} />
-        <button>Buscar alternativas</button>
+        {!validPreferences(preferences) && <p className="field-error" role="status">Los tres porcentajes deben sumar 100 %.</p>}
+        <button className="button button-primary" disabled={!validPreferences(preferences)}><Icon name="search" size={18} />Buscar alternativas</button>
       </fieldset>
     </form>
-    {loading && <p role="status">Evaluando alternativas…</p>}
-    {error && <p role="alert">{error}</p>}
+    {loading && <Notice mode="loading">Evaluando alternativas…</Notice>}
+    {error && <Notice mode="error">{/^(?:Failed to fetch|Error HTTP)/.test(error) ? 'No se pudieron cargar las alternativas. Intenta nuevamente.' : error}</Notice>}
     {result && <>
-      <p>{result.requested.quantity} {result.requested.unit} solicitados · {result.evaluated} alternativas compatibles</p>
+      <p>{number.format(result.requested.quantity)} {result.requested.unit} solicitados · {result.evaluated} alternativas compatibles</p>
       {result.original && <p>Original · {result.original.name} · {result.original.packages} envase(s) · {money.format(result.original.cost)} total
         {' · '}{money.format(result.original.unitPrice)}/{result.original.unit} · {result.original.price.source}</p>}
-      {result.reason === 'missing-reference' && <p>El original carece de precio comparable para esta cantidad.</p>}
-      {result.reason === 'no-compatible' && <p>No hay otras alternativas compatibles para esta compra.</p>}
+      {result.reason === 'missing-reference' && <Notice>El producto original carece de precio comparable para esta cantidad.</Notice>}
+      {result.reason === 'no-compatible' && <Notice>No hay otras alternativas compatibles para esta compra.</Notice>}
       {result.reason === 'evaluated' && !result.hasImprovement && <p>Ninguna alternativa evaluada mejora un criterio comparable ni la utilidad elegible del original.</p>}
       {result.reason === 'evaluated' && result.hasImprovement && <ul>
-        {Object.entries(result.highlights).map(([key, value]) => value &&
-          <li key={key}>{labels[key as keyof typeof labels]} · {value.name}</li>)}
+        {Object.entries(result.highlights).map(([key, value]) => {
+          if (!value) return null;
+          const option = [...result.recommended, ...result.insufficient].find(row => row.candidate.productId === value.productId);
+          const format = option ? number.format(option.candidate.packageQuantity) + ' ' + option.candidate.packageUnit : value.productId;
+          return <li key={key}>{labels[key as keyof typeof labels]} · {value.name} ({format})</li>;
+        })}
       </ul>}
       <AlternativeList rows={result.recommended} title="Alternativas con cobertura suficiente" onChoose={choose} replacing={!!draft} />
       <AlternativeList rows={result.insufficient} title="Alternativas con cobertura insuficiente" onChoose={choose} replacing={!!draft} />
       {cartMessage && <p role="status">{cartMessage} <a href="#shopping">Ver lista de compras</a></p>}
-      {cartError && <p role="alert">{cartError}</p>}
+      {cartError && <Notice mode="error">{cartError}</Notice>}
       {result.limitations.map(note => <p key={note}>{note}</p>)}
     </>}
   </section>;

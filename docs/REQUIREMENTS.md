@@ -11,4 +11,6 @@ La fase 004 implementa consulta externa por código y el scoring económico, amb
 
 La fase 005 entrega generación de listas mediante mochila exacta, comparación de gasto y diferencias en puntos ambientales y sociales. La separación de omisiones, el objetivo lexicográfico, los límites de cómputo y las reglas de comparabilidad son decisiones del proyecto.
 
-La fase 006 completa el tercer algoritmo elegido. La ficha usa el catálogo local, compara una necesidad por vez y permite trasladar la selección a la lista mediante una acción explícita. La demostración no verifica restricciones alimentarias. El rediseño definitivo permanece pendiente.
+La fase 006 completa el tercer algoritmo elegido. La ficha usa el catálogo local, compara una necesidad por vez y permite trasladar la selección a la lista mediante una acción explícita. La demostración no verifica restricciones alimentarias. La fase 007 entrega el rediseño de las vistas existentes.
+
+La fase 007 organiza Inicio, Catálogo, Consulta por código, Ficha y Mi lista de compras. Los tres algoritmos están disponibles desde las vistas de ficha y lista. Las decisiones sobre navegación, presentación y accesibilidad se documentan en UI_UX.md.

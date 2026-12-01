@@ -35,6 +35,9 @@ async function read(path: string, signal?: AbortSignal): Promise<unknown> {
 export async function catalog(signal?: AbortSignal, params = new URLSearchParams()): Promise<Page> {
   const health = await read('health', signal);
   if (!record(health) || health.process !== 'up') throw new Error('Proceso no disponible');
+  return products(signal, params);
+}
+export async function products(signal?: AbortSignal, params = new URLSearchParams()): Promise<Page> {
   const result = await read('products' + (params.size ? '?' + params : ''), signal);
   if (!record(result) || !Array.isArray(result.items) || !result.items.every(product) ||
       !count(result.page) || result.page < 1 || !count(result.pageSize) || result.pageSize < 1 || !count(result.total))

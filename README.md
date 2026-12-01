@@ -96,3 +96,16 @@ Invoke-RestMethod 'http://127.0.0.1:3000/api/products/demo-01/substitutes?quanti
 ```
 
 Los costos y las señales son simulados. Consulta las reglas en [Algoritmos](docs/ALGORITHMS.md).
+
+## Navegación y verificación visual
+
+La navegación usa rutas con fragmento, como `/#/catalogo`, `/#/producto/demo-01`, `/#/codigo` y `/#/lista`. Se pueden recargar directamente sin reglas especiales de reescritura. El borrador, las preferencias de optimización y el último cálculo se conservan al navegar durante la sesión de la pestaña. Al recargar se inicia un borrador nuevo.
+
+Para repetir el flujo y generar las capturas, usa Edge y la base de demostración cargada. El script arranca servidores propios en puertos libres y los cierra al terminar. Puedes configurar `LIQUIVERDE_EDGE` si el ejecutable está en otra ruta.
+
+```powershell
+npm.cmd run build -w @liquiverde/api
+node apps/web/test/browser.cjs
+```
+
+Consulta [decisiones de interfaz y capturas](docs/UI_UX.md).

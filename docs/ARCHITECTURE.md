@@ -71,3 +71,11 @@ GET /api/products/:id/substitutes acepta quantity y unit juntos. Si se omiten se
 La respuesta conserva el original, la solicitud, pesos, metodología, rango de costos, cobertura y explicaciones. React valida la respuesta antes de mostrarla. Al elegir un sustituto, la lista conserva la cantidad solicitada, no el excedente. Un reemplazo conserva el carácter obligatorio, la prioridad y el permiso previo de alternativas. Si cambió la cantidad o unidad, o hay un segundo producto del mismo grupo, se devuelve un error en la interfaz y la lista permanece intacta.
 
 La verificación en Windows obtuvo 95 pruebas Jest y 42 Vitest. Incluyó las 112 anteriores, las 25 nuevas y la prueba que contrasta 300 instancias de la mochila. Edge verificó el perfil Sostenible, la separación por cobertura, el rechazo de un reemplazo con cantidad obsoleta y el reemplazo explícito seguido de optimización.
+
+## Frontend en la fase 007
+
+main.tsx mantiene el borrador e integra el estado de categorías y navegación. routes.ts interpreta el fragmento. layout.tsx define la navegación y el enlace de salto. home.tsx, catalog-view.tsx y product-view.tsx separan portada, catálogo y ficha/consulta. shopping.tsx y substitution.tsx conservan los clientes validados y presentan sus resultados. ui.tsx define iconos, formatos, etiquetas y avisos, y Preferences se comparte entre ambos formularios.
+
+Catálogo y lista conservan estado al navegar. Los cambios de filtro y de ficha abortan consultas anteriores e ignoran respuestas obsoletas. Las consultas de productos en la vista conservan la validación HTTP y acceden directamente al catálogo. Los indicadores de portada leen el total del catálogo y las categorías de la API. La ruta con fragmento permite recargar fichas sin exigir un fallback del servidor estático.
+
+El rediseño usa CSS nativo e iconos propios sin paquetes adicionales. El frontend sigue comunicándose con la API por el mismo proxy local. La prueba browser.cjs usa Edge mediante CDP, el catálogo y los algoritmos en SQLite y respuestas controladas para los estados externos.
