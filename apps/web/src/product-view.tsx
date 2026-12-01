@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { analyze, dimensions, type Product } from './api';
 import { Substitution } from './substitution';
 import { chooseSubstitute, groupKey, type Draft } from './shopping-draft';
 import { AddButton, ProductTile } from './catalog-view';
 import { Icon, Notice, Tag, ViewTitle, money, number, percent } from './ui';
 import { CompareButton } from './comparison-selection';
+import { CameraScanner } from './camera-scanner';
 
 type Analysis = Awaited<ReturnType<typeof analyze>>;
 type ProductProps = { drafts: Draft[]; setDrafts: (value: Draft[]) => void; add: (product: Product) => void; categoryName: (id: string | null) => string;
@@ -126,6 +127,7 @@ export function ProductView({ id, ...props }: ProductProps & { id: string }) {
 
 export function CodeView(props: ProductProps) {
   const [code, setCode] = useState('');
+  const input = useRef<HTMLInputElement>(null);
   const [target, setTarget] = useState<Target>();
   const result = useAnalysis(target);
   function submit(event: FormEvent) {
@@ -137,7 +139,7 @@ export function CodeView(props: ProductProps) {
     <section className="surface code-panel">
       <span className="code-illustration" aria-hidden="true"><Icon name="code" size={64} /></span>
       <form onSubmit={submit}>
-        <label>Código manual<input required maxLength={14} value={code} placeholder="Ej. TEST-001"
+        <label>Código manual<input ref={input} required maxLength={14} value={code} placeholder="Ej. TEST-001"
           aria-describedby="code-help" onChange={event => setCode(event.target.value)} /></label>
         <p id="code-help">Conserva los ceros iniciales. Prueba con TEST-001 para consultar un producto simulado.</p>
         <button className="button button-primary" disabled={!code.trim() || (target !== undefined && result?.state === 'loading')}>
@@ -145,6 +147,7 @@ export function CodeView(props: ProductProps) {
         </button>
       </form>
     </section>
+    <CameraScanner onRead={value => { setCode(value); input.current?.focus(); }} />
     {target && <div className="code-result"><Readout result={result} nested {...props} /></div>}
   </>;
 }

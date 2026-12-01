@@ -433,9 +433,10 @@ async function run() {
     await has('Historial de optimizaciones');
     assert.equal(await invoke(()=>document.querySelectorAll('.history-list > li').length),2);
     await has('1 con aumento de costo');
+    await invoke(()=>{ window.beforeHistoryReload = true; });
     await cdp.send('Page.reload');
-    await has('Historial de optimizaciones');
-    assert.equal(await invoke(()=>document.querySelectorAll('.history-list > li').length),2);
+    await until(() => invoke(()=>!window.beforeHistoryReload && document.querySelectorAll('.history-list > li').length === 2),
+      'historial restaurado tras la recarga');
     await go('#/lista','Productos seleccionados');
     assert.equal(await invoke(()=>document.querySelector('.shopping-settings > label input').value),'5000');
     await button('.shopping-settings','Optimizar lista');
@@ -536,8 +537,11 @@ async function run() {
   } finally { await reopened.close(); }
 }
 
-run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{
+function cleanup() {
   for(const child of children.reverse()) if(child.exitCode===null) child.kill();
   try { rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:250}); }
   catch(error) { console.error('No se pudo limpiar el perfil temporal propio', profile, error.code); }
-});
+}
+
+module.exports = { openEdge, until, cleanup };
+if (require.main === module) run().catch(error=>{console.error(error);process.exitCode=1;}).finally(cleanup);

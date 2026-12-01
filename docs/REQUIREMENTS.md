@@ -24,3 +24,5 @@ Docker y Docker Compose corresponden al bonus de las páginas 2 y 5. GitHub Acti
 ## Entrega 010
 
 El comparador y el dashboard cubren los bonus de la página 1. Guardar listas e historial por navegador es una decisión del proyecto. Las reglas, los límites y el vínculo con los resultados de optimización están en [Planificación local](PLANNING.md).
+
+La fase 011 añade lectura mediante cámara a la consulta por código contemplada en la página 1 e instalación PWA como bonus de la página 2. La búsqueda y el código manual siguen disponibles. [Cámara y PWA](DEPLOYMENT.md#cámara-y-pwa)

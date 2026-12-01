@@ -13,6 +13,7 @@ import { ComparisonView } from './comparison';
 import { Dashboard } from './dashboard';
 import { appendHistory, draftHasContent, stores, useStored, type HistoryEntry } from './local-storage';
 import { Notice } from './ui';
+import { OfflineNotice, registerPwa } from './pwa';
 import './style.css';
 
 function App() {
@@ -92,6 +93,7 @@ function App() {
     options.find(option => option.id === id)?.name ?? 'Categoría desconocida' };
 
   return <Layout route={route} count={drafts.length}>
+    <OfflineNotice />
     {[...new Set([draft.error, comparison.error, history.error].filter(Boolean))].map(error =>
       <Notice key={error}>{error}</Notice>)}
     {message && (
@@ -114,3 +116,6 @@ function App() {
   </Layout>;
 }
 createRoot(document.getElementById('root')!).render(<App />);
+void registerPwa(import.meta.env.PROD, window.isSecureContext, navigator.serviceWorker)?.catch(() => {
+  // La aplicación sigue disponible en línea si el navegador no puede instalar el worker.
+});

@@ -14,6 +14,11 @@
 !apps/web/tsconfig.json
 !apps/web/vite.config.ts
 !apps/web/index.html
+!apps/web/pwa/build.mjs
+!apps/web/pwa/worker.js
+!apps/web/pwa/manifest.webmanifest
+!apps/web/pwa/icon-192.png
+!apps/web/pwa/icon-512.png
 !apps/web/src/*.ts
 !apps/web/src/*.tsx
 !apps/web/src/style.css

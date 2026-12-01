@@ -18,6 +18,19 @@ async function run() {
   assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
   const html = await home.text();
   assert.match(html, /LiquiVerde/);
+  assert.match(html, /rel="manifest" href="\/manifest\.webmanifest"/);
+  const manifestResponse = await get('/manifest.webmanifest');
+  assert.match(manifestResponse.headers.get('content-type'), /^application\/manifest\+json/);
+  const manifest = await manifestResponse.json();
+  assert.equal(manifest.display, 'standalone');
+  for (const size of [192,512]) {
+    const icon = manifest.icons.find(icon => icon.sizes === size + 'x' + size);
+    const data = Buffer.from(await (await get(icon.src)).arrayBuffer());
+    assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],[size,size]);
+  }
+  const worker = await get('/sw.js');
+  assert.equal(worker.headers.get('cache-control'), 'no-cache');
+  assert.match(await worker.text(), /liquiverde-static-/);
   const script = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
   assert.ok(script);
   assert.doesNotMatch(await (await get(script)).text(), /(?:localhost|127\.0\.0\.1):3000/);

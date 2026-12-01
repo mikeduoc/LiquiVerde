@@ -5,6 +5,7 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
 RUN npm ci --workspace @liquiverde/web --include-workspace-root --no-audit --no-fund
 COPY apps/web/index.html apps/web/tsconfig.json apps/web/vite.config.ts ./apps/web/
+COPY apps/web/pwa ./apps/web/pwa
 COPY apps/web/src ./apps/web/src
 RUN npm run build --workspace @liquiverde/web
 

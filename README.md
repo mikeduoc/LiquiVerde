@@ -1,6 +1,6 @@
 # LiquiVerde
 
-Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código ingresado manualmente. La ficha muestra puntuaciones de sostenibilidad y cobertura. Los códigos comerciales válidos ausentes en SQLite se consultan bajo demanda en Open Food Facts. La lista de compras optimiza envases enteros bajo un presupuesto y compara el gasto y la evidencia de las necesidades cubiertas.
+Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código leído con la cámara o ingresado manualmente. La ficha muestra puntuaciones de sostenibilidad y cobertura. Los códigos comerciales válidos ausentes en SQLite se consultan bajo demanda en Open Food Facts. La lista de compras optimiza envases enteros bajo un presupuesto y compara el gasto y la evidencia de las necesidades cubiertas.
 
 ## Ejecutar LiquiVerde
 
@@ -79,6 +79,12 @@ Invoke-RestMethod 'http://127.0.0.1:3000/api/products/barcode/TEST-001/analysis?
 ```
 
 Los resultados de Open Food Facts se atribuyen y muestran como reportados. En [Fuentes de datos](docs/DATA_SOURCES.md) consta su licencia y en [Algoritmos](docs/ALGORITHMS.md) se describe el cálculo y el significado de la cobertura.
+
+## Cámara e instalación
+
+En **Consultar código**, pulsa **Activar cámara** y centra el código del envase. Al leerlo se cierra la cámara, se conserva el código como texto y puedes confirmarlo con **Consultar código**. La consulta manual sigue disponible. La cámara requiere HTTPS o un contexto local seguro como `localhost` o `127.0.0.1`. Una IP de red local por HTTP en otro dispositivo generalmente requiere HTTPS para usar la cámara.
+
+En la compilación de producción, usa la opción de instalación del navegador cuando esté disponible. Tras una primera visita en línea y con la precarga completa, puedes reabrir la aplicación para consultar el borrador y el historial guardado sin conexión. El catálogo, análisis y nuevas optimizaciones necesitan el servidor. El historial conserva sus resultados como simulaciones guardadas. [Cámara y PWA en Docker](docs/DEPLOYMENT.md#cámara-y-pwa)
 
 ## Optimizar una lista
 

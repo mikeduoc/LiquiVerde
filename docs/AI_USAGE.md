@@ -18,3 +18,5 @@ En 008 Codex revisó los requisitos oficiales y coordinó la instalación aislad
 En 009 Codex consultó las referencias oficiales, preparó los Dockerfiles, Compose, el proxy, el workflow y las regresiones de configuración y seed. Verificó imágenes en Docker Desktop con motor Linux, ejecutó comprobaciones locales de CI y documentó el alcance de la alerta de Effect. Los comandos, resultados y pendientes están en [la guía de entrega](DEPLOYMENT.md) y [el informe de seguridad](SECURITY.md).
 
 En 010 Codex implementó el comparador con las funciones de compra existentes, persistencia validada por origen, historial explícito y agregados de simulaciones. También amplió las pruebas HTTP, Vitest y Edge y documentó la metodología y las limitaciones. [Planificación local](PLANNING.md)
+
+En 011 Codex implementó el escáner con confirmación manual, la alternativa local ZXing-WASM y la PWA con caché acotada. Creó los iconos a partir de la identidad de LiquiVerde y añadió pruebas de cámara controlada, instalación y uso sin conexión. [Cámara y PWA](DEPLOYMENT.md#cámara-y-pwa)
