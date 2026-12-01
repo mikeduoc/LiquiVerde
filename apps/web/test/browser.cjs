@@ -59,7 +59,7 @@ async function connection(endpoint) {
   return { send, close: () => socket.close() };
 }
 
-async function run() {
+async function localServers() {
   const apiPort = await freePort();
   const webPort = await freePort();
   const env = {...process.env,PORT:String(apiPort),DATABASE_URL:'file:./liquiverde.db'};
@@ -79,7 +79,13 @@ async function run() {
   launch(process.execPath,['-e',offMock],root,env);
   await until(async()=> (await fetch('http://127.0.0.1:' + apiPort + '/api/health')).ok, 'API');
   launch(process.execPath,[join(root,'node_modules/vite/bin/vite.js'),'--port',String(webPort)],join(root,'apps/web'),env);
-  await until(async()=> (await fetch(base+'/api/health')).ok, 'API y Vite');
+  return base;
+}
+
+async function run() {
+  const containerBase = process.env.LIQUIVERDE_TEST_BASE_URL;
+  const base = containerBase ?? await localServers();
+  await until(async()=> (await fetch(base+'/api/health')).ok, 'API y frontend');
   const edgePath = process.env.LIQUIVERDE_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
   const edge = launch(edgePath,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
     '--remote-debugging-port=0','--user-data-dir='+profile,base]);
@@ -111,7 +117,7 @@ async function run() {
   const go = async (hash, text) => { await invoke(h=>{location.hash=h},hash); await has(text); };
   const viewport = (width,height) => cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   async function capture(name) {
-    if (process.env.LIQUIVERDE_SKIP_SCREENSHOTS === '1') return;
+    if (containerBase || process.env.LIQUIVERDE_SKIP_SCREENSHOTS === '1') return;
     await wait(100);
     await invoke(()=>window.scrollTo(0,0));
     const {data} = await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
@@ -298,17 +304,19 @@ async function run() {
     await set('.code-panel input','INV');
     await button('.code-panel','Consultar código');
     await has('no es válido');
-    await set('.code-panel input','3274080005003');
-    await button('.code-panel','Consultar código');
-    await has('Consultando producto');
-    await has('Reportado por Open Food Facts');
-    await has('Información externa incompleta');
-    await has('Puntuación no disponible');
-    await has('Desconocida');
-    await set('.code-panel input','3017620422003');
-    await button('.code-panel','Consultar código');
-    await has('Open Food Facts no está disponible');
-    await capture('codigo-error-escritorio');
+    if (!containerBase) {
+      await set('.code-panel input','3274080005003');
+      await button('.code-panel','Consultar código');
+      await has('Consultando producto');
+      await has('Reportado por Open Food Facts');
+      await has('Información externa incompleta');
+      await has('Puntuación no disponible');
+      await has('Desconocida');
+      await set('.code-panel input','3017620422003');
+      await button('.code-panel','Consultar código');
+      await has('Open Food Facts no está disponible');
+      await capture('codigo-error-escritorio');
+    }
 
     await go('#/producto/demo-01','Alternativas para Arroz largo');
     await button('.substitution-panel','Buscar alternativas');

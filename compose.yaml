@@ -1,0 +1,70 @@
+x-sandbox: &sandbox
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,mode=1777"]
+
+x-database: &database
+  DATABASE_URL: file:./liquiverde.db
+  SQLITE_STORAGE: volume
+
+services:
+  initialize:
+    <<: *sandbox
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      target: initialize
+    environment:
+      <<: *database
+      npm_config_cache: /tmp/npm-cache
+    volumes: [sqlite:/app/storage]
+    network_mode: none
+    restart: "no"
+
+  api:
+    <<: *sandbox
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+      target: runtime
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+    environment:
+      <<: *database
+      API_HOST: 0.0.0.0
+      PORT: "3000"
+      OFF_TIMEOUT_MS: "${OFF_TIMEOUT_MS:-4000}"
+    volumes: [sqlite:/app/storage]
+    networks: [application]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/products?pageSize=1', {signal: AbortSignal.timeout(2500)}).then(async r => {if (!r.ok || !((await r.json()).total >= 100)) process.exitCode = 1;}).catch(() => {process.exitCode = 1;})"]
+      interval: 5s
+      timeout: 3s
+      start_period: 15s
+      retries: 8
+
+  web:
+    <<: *sandbox
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    networks: [application]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+networks:
+  application:
+    driver: bridge
+
+volumes:
+  sqlite:

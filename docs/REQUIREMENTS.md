@@ -16,3 +16,7 @@ La fase 006 completa el tercer algoritmo elegido. La ficha usa el catálogo loca
 La fase 007 organiza Inicio, Catálogo, Consulta por código, Ficha y Mi lista de compras. Los tres algoritmos están disponibles desde las vistas de ficha y lista. Las decisiones sobre navegación, presentación y accesibilidad se documentan en UI_UX.md.
 
 La [matriz de integración](INTEGRATION_REPORT.md#matriz-de-cumplimiento) vincula páginas oficiales con endpoints, pruebas y entregables pendientes. El historial, la persistencia y el alojamiento se planifican por separado.
+
+## Entrega 009
+
+Docker y Docker Compose corresponden al bonus de las páginas 2 y 5. GitHub Actions es una decisión técnica que apoya la entrega reproducible y el bonus de pruebas. La ejecución con npm sigue disponible y el repositorio conserva las instrucciones locales, el dataset y el registro de IA. El alojamiento público sigue siendo un bonus pendiente. [Guía de entrega](DEPLOYMENT.md)

@@ -94,3 +94,28 @@ Se verificaron el núcleo funcional, los tres algoritmos, las regresiones, los c
 Se crearon este informe y las comprobaciones de regresión dentro de las suites existentes. Se modificaron README.md, docs/REQUIREMENTS.md, docs/ARCHITECTURE.md y docs/AI_USAGE.md. Los cambios de API están en apps/api/src/{analysis,app,shopping-model,shopping,substitution-ranking,substitution}.ts y las pruebas en apps/api/test/{base,substitution}.test.cjs. Los cambios de frontend están en apps/web/src/catalog-view.tsx y apps/web/test/browser.cjs.
 
 Git conserva HEAD en main y la referencia origin/main en el SHA de partida, con 0 commits por delante y 0 por detrás. El árbol local contiene 14 archivos modificados y este informe nuevo. `git diff --check` terminó sin incidencias. La asistencia de Codex está registrada en [AI_USAGE.md](AI_USAGE.md).
+
+## Entrega reproducible y seguridad en 009
+
+La fase partió de `bf38e66de8fa038979e1b4cc5abc5bfc9b6e5e36` en main con el árbol limpio. La referencia origin/main y la consulta remota devolvieron el mismo SHA. El punto de partida aprobó 146 pruebas. Se verificó Docker Desktop 4.78.0 con cliente y motor 29.5.3, Compose 5.1.4 y motor Linux amd64. Node 24.22.3 y npm 11.19.1 se usaron en Windows y Linux.
+
+Pasaron la instalación limpia, migraciones, seed, ESLint, ambos builds y 149 pruebas en cada entorno, 100 en Jest y 49 en Vitest. Se añadieron tres casos de configuración, protección de rutas e inicialización. La primera ejecución en Linux detectó que la prueba limpiaba un enlace con una operación de directorio. Se corrigió esa limpieza y se repitió la secuencia completa. `npm run dev` arrancó Vite en 5173 y Nest en un puerto local alternativo porque 3000 ya estaba en uso. Se verificó el proxy de Vite y se cerraron los procesos propios.
+
+| Alcance | Resultado |
+|---|---|
+| Bonus Docker y Compose (pp. 2 y 5) | Dos Dockerfiles con bases por digest y tres servicios. Compose prepara SQLite, espera salida 0 de initialize, verifica acceso a SQLite por la API y sirve el frontend estático por Nginx. |
+| Entrega reproducible (p. 4) | Construcción desde archivos entregables sin PDF privado ni dependencias de Windows. El contexto de BuildKit excluyó las 17 rutas ficticias de prueba y conservó los insumos de construcción. |
+| Integridad de SQLite | Se aplicaron las dos migraciones y se cargaron 100 productos, 100 precios y 200 evidencias. Tras reiniciar y recrear los contenedores, se conservaron un registro testigo y el nombre editado de un producto existente. SQLite mantuvo su integridad y el seed contabilizó los 101 productos. |
+| Contratos y navegador | Comprobación HTTP de las nueve operaciones, Swagger y sus recursos, optimización factible e inviable y rutas privadas. Edge ejecutó el flujo local y 30 combinaciones responsive contra Nginx. |
+| Integración continua | El workflow Linux instala Node 24.22.3, inicializa una base aislada, ejecuta ESLint, builds, Jest y Vitest, construye Compose, verifica HTTP y limpia sus recursos. El YAML se validó con actionlint 1.7.12. La primera ejecución en GitHub espera publicación autorizada. |
+| Seguridad de entrega | El lockfile completo sigue con 21 entradas de npm audit. Las tres altas de Effect y Prisma CLI están ausentes de la imagen de la API. Effect permanece en la imagen de inicialización y en desarrollo. La auditoría del sistema operativo y el alojamiento público quedan pendientes. |
+
+La inicialización conserva los productos existentes y agrega las referencias faltantes. El archivo SQLite de trabajo se preservó. La opción npm de Windows conserva el arranque por loopback. Los cambios se limitan a configuración de entrega, protección de rutas, inicialización y verificaciones. Las fórmulas y los 300 escenarios de enumeración se conservaron. [Guía de entrega](DEPLOYMENT.md) · [Seguridad](SECURITY.md)
+
+La prueba preliminar del contexto encontró que una regla de directorio de .dockerignore incluía archivos SQLite. Se sustituyó por excepciones de archivo y se retiraron los ocho registros de caché local identificados de la construcción preliminar. La construcción final partió de una copia de 94 archivos entregables sobre el commit indicado, con las correcciones de código locales y la lista de exclusión final. Docker Desktop rechazó publicar 8080 en el host de prueba. Se usó `WEB_PORT=18092` para verificar el aislamiento de loopback, sin cambios en Windows.
+
+En los escenarios de fallo, una configuración SQLite inválida hizo salir al inicializador con código 1 y bloqueó los dependientes. Cuando Nest inició con una base sin tablas, su señal de proceso siguió disponible, el catálogo devolvió 500, Docker marcó la API como unhealthy y Nginx quedó detenido. Los dos escenarios usaron proyectos y volúmenes desechables.
+
+Se añadieron .dockerignore, .gitattributes, compose.yaml, .github/workflows/ci.yml, los dos Dockerfiles, nginx.conf, la comprobación HTTP y las guías de entrega y seguridad. Se modificaron README.md, .env.example, la configuración y el arranque de Nest, prepare.ts, seed.ts, dataset.ts, las pruebas de API y navegador, y los documentos de requisitos, arquitectura, integración e IA.
+
+El SHA-256 de SQLite de trabajo coincidió con el inicial. Se retiraron los contenedores, redes y volúmenes desechables de esta fase. El proceso que ya escuchaba en 3000 siguió disponible. Git conserva la base de partida con 13 archivos modificados y 10 nuevos en el árbol local. La siguiente verificación es la primera ejecución del workflow en GitHub tras una publicación autorizada.

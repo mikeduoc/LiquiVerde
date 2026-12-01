@@ -2,7 +2,20 @@
 
 Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código ingresado manualmente. La ficha muestra puntuaciones de sostenibilidad y cobertura. Los códigos comerciales válidos ausentes en SQLite se consultan bajo demanda en Open Food Facts. La lista de compras optimiza envases enteros bajo un presupuesto y compara el gasto y la evidencia de las necesidades cubiertas.
 
-## Ejecutar en Windows con PowerShell
+## Ejecutar LiquiVerde
+
+### Opción con Docker Compose
+
+Con Docker funcionando en modo Linux y el complemento Compose, ejecuta desde la raíz:
+
+```text
+docker compose up --build -d
+docker compose ps -a
+```
+
+Abre http://127.0.0.1:8080 cuando web y API figuren saludables y `initialize` haya terminado con código 0. Swagger está en http://127.0.0.1:8080/api/docs. Si Docker Desktop rechaza 8080, ejecuta `$env:WEB_PORT = '18092'` en PowerShell, repite el arranque y abre http://127.0.0.1:18092. Para detener los servicios y conservar SQLite, ejecuta `docker compose down`. La primera construcción descarga las imágenes y las dependencias. [Guía de Docker y CI](docs/DEPLOYMENT.md)
+
+### Opción con Node.js y npm en PowerShell
 
 Instala Node.js 24 con npm. Desde la raíz de una copia nueva ejecuta:
 
@@ -19,7 +32,7 @@ Abre http://127.0.0.1:5173. La API escucha en http://127.0.0.1:3000/api y Swagge
 
 ## Configuración y comprobaciones
 
-DATABASE_URL indica un archivo SQLite local con prefijo file: y ruta relativa a apps/api/prisma/. PORT configura el puerto del backend y el destino del proxy de desarrollo. El catálogo y las pruebas funcionan con datos locales. La consulta externa solo requiere conexión a internet y no usa claves. `OFF_TIMEOUT_MS` configura el timeout (4000 ms por defecto, 100–15000). `OFF_CONTACT_EMAIL` admite un correo público de contacto opcional.
+DATABASE_URL selecciona un nombre de archivo SQLite bajo el directorio autorizado. `SQLITE_STORAGE=local` usa apps/api/prisma y Compose fija `volume` para usar /app/storage. `PORT` configura la API y el proxy de desarrollo. `API_HOST` acepta 127.0.0.1, valor local predeterminado, o 0.0.0.0, usado expresamente por Compose en su red de servicios. El catálogo y las pruebas funcionan con datos locales. La consulta externa solo requiere conexión a internet y no usa claves. `OFF_TIMEOUT_MS` configura el timeout (4000 ms por defecto, 100–15000). `OFF_CONTACT_EMAIL` admite un correo público de contacto opcional para la ejecución con npm.
 
 ```powershell
 npm.cmd run lint

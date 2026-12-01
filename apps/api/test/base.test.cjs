@@ -40,6 +40,35 @@ test('ruta por defecto y validación del puerto', () => {
   expect(settings({}).file).toBe(path.join(databaseDirectory,'liquiverde.db'));
   expect(() => settings({ PORT:'0' })).toThrow('PORT');
 });
+test('escucha en loopback por defecto y admite solo el comodín IPv4 explícito', () => {
+  expect(settings({}).host).toBe('127.0.0.1');
+  expect(settings({API_HOST:'0.0.0.0'}).host).toBe('0.0.0.0');
+  for (const host of ['localhost', '::', '192.168.1.10', '0.0.0.0\n', '']) {
+    expect(() => settings({API_HOST:host})).toThrow('API_HOST');
+  }
+});
+test('el modo de volumen admite un directorio fijo y rechaza rutas redirigidas', () => {
+  const root = fs.mkdtempSync(path.join(databaseDirectory, process.env.LIQUIVERDE_TEST_DIR, 'fixture-'));
+  const dist = path.join(root, 'apps/api/dist');
+  const storage = path.join(root, 'storage');
+  fs.mkdirSync(dist, {recursive:true});
+  fs.copyFileSync(require.resolve('../dist/config'), path.join(dist,'config.cjs'));
+  const configure = require(path.join(dist,'config.cjs')).settings;
+  const env = { SQLITE_STORAGE:'volume' };
+  expect(() => configure({...env,SQLITE_STORAGE:'/tmp'})).toThrow('SQLITE_STORAGE');
+  expect(() => configure(env)).toThrow('Directorio SQLite');
+  fs.symlinkSync(dist, storage, 'junction');
+  expect(() => configure(env)).toThrow('Directorio SQLite');
+  fs.rmSync(storage);
+  fs.mkdirSync(storage);
+  expect(configure(env).file).toBe(path.join(storage, 'liquiverde.db'));
+  for (const name of ['file:/tmp/a.db','file:../a.db','file:./test-abcdef/a.db']) {
+    expect(() => configure({...env, NODE_ENV:'test', DATABASE_URL:name})).toThrow('DATABASE_URL');
+  }
+  fs.writeFileSync(path.join(root,'outside'), '');
+  fs.linkSync(path.join(root,'outside'), path.join(storage,'liquiverde.db-wal'));
+  expect(() => configure(env)).toThrow('Archivo SQLite redirigido');
+});
 test.each(['file:../escape.db','file:/outside.db','file:./a.db?x','file:./CON.db','file:./test-abcdef/a.db'])('rechaza %s fuera de contrato', url => {
   expect(() => settings({ DATABASE_URL:url })).toThrow('DATABASE_URL');
 });
@@ -60,6 +89,22 @@ test('carga idempotente con evidencia ausente',async () => {
   expect(await db.priceObservation.count()).toBe(rows.length);
   expect(await db.sustainabilityEvidence.count()).toBe(rows.length*2);
   expect(await db.sustainabilityEvidence.count({where:{value:null}})).toBeGreaterThan(0);
+});
+test('la inicialización agrega productos faltantes y conserva los registros existentes', async () => {
+  initialize();
+  await loadDataset(db, [rows[0]]);
+  const id = rows[0].id;
+  await db.product.update({where:{id},data:{name:'Nombre conservado'}});
+  await db.priceObservation.update({where:{id:id+'-price'},data:{clp:4111}});
+  await db.product.create({data:{id:'testigo',name:'Testigo',group:'test',quantity:1,unit:'kg',
+    source:'Prueba aislada',classification:'simulado'}});
+  await loadDataset(db,rows,true);
+  await loadDataset(db,rows,true);
+  expect(await db.product.count()).toBe(101);
+  expect(await db.product.findUniqueOrThrow({where:{id:'testigo'}})).toMatchObject({name:'Testigo'});
+  expect(await db.product.findUniqueOrThrow({where:{id}})).toMatchObject({name:'Nombre conservado'});
+  expect(await db.priceObservation.findUniqueOrThrow({where:{id:id+'-price'}})).toMatchObject({clp:4111});
+  expect(await db.sustainabilityEvidence.count()).toBe(200);
 });
 test.each([
   ['duplicado',{id:rows[0].id}], ['precio',{clp:-1}], ['unidad',{unit:'cm'}],

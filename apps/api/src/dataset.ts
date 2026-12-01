@@ -26,7 +26,7 @@ function valid(row: unknown): row is Row {
     typeof r.clp === 'number' && Number.isInteger(r.clp) && r.clp >= 0 && r.clp <= 2147483647 &&
     signal(r.environment) && signal(r.social) && text(r.source) && r.classification === 'simulado';
 }
-export async function loadDataset(db: Database, input: unknown) {
+export async function loadDataset(db: Database, input: unknown, preserveExisting = false) {
   if (!Array.isArray(input) || !input.length || !input.every(valid)) throw new Error('Fila inválida en dataset');
   const ids = new Set<string>();
   const codes = new Set<string>();
@@ -41,7 +41,11 @@ export async function loadDataset(db: Database, input: unknown) {
     units.set(row.group, dimension);
   }
   await db.$transaction(async tx => {
+    const existingIds = new Set(preserveExisting
+      ? (await tx.product.findMany({ where: { id: { in: [...ids] } }, select: { id: true } })).map(row => row.id)
+      : []);
     for (const {id, name, brand, group, quantity, unit, source, classification, clp, environment, social, category, description, barcode, observedOn, priceSource} of input) {
+      if (existingIds.has(id)) continue;
       const product = {id, name, brand, group, quantity, unit, source, classification, category, description, barcode,
         searchName: searchKey(name), searchBrand: brand ? searchKey(brand) : null};
       await tx.product.upsert({ where: { id }, create: product, update: product });
@@ -52,6 +56,9 @@ export async function loadDataset(db: Database, input: unknown) {
         const evidence = { ...origin, dimension, value, id: id + '-' + dimension };
         await tx.sustainabilityEvidence.upsert({ where: { id: evidence.id }, create: evidence, update: evidence });
       }
+    }
+    if (preserveExisting && await tx.product.count({ where: { id: { in: [...ids] } } }) !== ids.size) {
+      throw new Error('Faltan productos del dataset en SQLite.');
     }
   }, { timeout: 30000 });
 }
