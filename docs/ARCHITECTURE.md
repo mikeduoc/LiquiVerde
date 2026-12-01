@@ -1,18 +1,18 @@
-# Arquitectura de la base
+# Arquitectura de LiquiVerde
 
-npm workspaces mantiene dos aplicaciones y un solo lockfile. React y Vite sirven el frontend en español. Un cliente fetch consulta salud y catálogo mediante el proxy local. NestJS organiza el monolito en AppModule, CatalogModule y DatabaseModule. GET /api/health verifica la respuesta del proceso. GET /api/products consulta productos y sus relaciones mediante Prisma. Nest devuelve errores HTTP de servidor cuando falla la consulta. Swagger describe los endpoints en /api/docs.
+npm workspaces mantiene dos aplicaciones y un solo lockfile. React y Vite sirven el frontend en español. Un cliente fetch consulta la API bajo el mismo origen, mediante Vite en desarrollo y Nginx en Compose. NestJS compone los módulos de catálogo, base de datos, análisis, Open Food Facts, optimización, sustitución y comparador. GET /api/health verifica la respuesta del proceso. GET /api/products consulta productos y sus relaciones mediante Prisma. Swagger describe las diez operaciones en /api/docs en el perfil local.
 
 Product identifica el envase. PriceObservation conserva precio en CLP y procedencia. SustainabilityEvidence conserva dimensión, valor nullable y procedencia. Las relaciones son de uno a muchos. SQLite simplifica la reproducción local y el seed usa una transacción.
 
 Se eligió Prisma 7 con cliente y adaptador libSQL de idéntica versión para utilizar SQLite local con Nest CommonJS y decoradores TypeScript. Jest ejecuta el backend compilado y Supertest comprueba HTTP con base temporal. El frontend usa ESM y Vitest. Los manifiestos fijan versiones exactas y package-lock.json fija las transitivas. El directorio references es privado y prescindible para ejecutar la aplicación.
 
-Las pruebas de esta fase se ejecutan en Windows. El entorno de demostración escucha en loopback. No hay verificación de Linux, alojamiento ni contenedores.
+La demostración escucha en loopback. El proyecto se verificó con npm en Windows y con Compose sobre Linux. El perfil de preproducción incorpora Caddy y desactiva Swagger. Su validación de HTTPS se realizó en loopback con una CA de ensayo. [Despliegue y límites](DEPLOYMENT.md#alojamiento-y-perfil-público)
 
 ## Versiones directas verificadas
 
 - liquiverde — @types/node 24.10.1, concurrently 9.2.5, eslint 10.16.0, typescript 5.9.3, typescript-eslint 8.74.0
 - @liquiverde/api — @nestjs/common 11.2.12, @nestjs/core 11.2.12, @nestjs/platform-express 11.2.12, @nestjs/swagger 11.4.8, @prisma/adapter-libsql 7.10.1, @prisma/client 7.10.1, dotenv 17.2.3, reflect-metadata 0.2.2, rxjs 7.8.2, jest 30.5.2, prisma 7.10.1, supertest 7.3.2, ts-node 10.9.2
-- @liquiverde/web — react 19.3.1, react-dom 19.3.1, @types/react 19.2.7, @types/react-dom 19.2.3, vite 7.3.8, vitest 4.1.12
+- @liquiverde/web — react 19.3.1, react-dom 19.3.1, zxing-wasm 3.1.8, @types/react 19.2.7, @types/react-dom 19.2.3, vite 7.3.8, vitest 4.1.12
 
 ## Seguridad y verificación en Windows
 
@@ -24,7 +24,7 @@ En la auditoría 002.2, la versión máxima publicada de Prisma 6 fijaba deepmer
 
 Jest 30.5.2 era la última versión estable consultada. La cadena de cobertura mantiene test-exclude 7 y copias afectadas de glob y minimatch. test-exclude 8 tampoco resuelve por sí solo minimatch y está fuera del rango que solicita babel-plugin-istanbul. Se conserva Jest sin degradación ni overrides. Revisar los paquetes padres antes de incorporar CI con entradas externas.
 
-npm audit pasó de 22 a 21 entradas (18 moderadas y 3 altas). Con --omit=dev quedan 3 altas relacionadas con un mismo aviso de effect. La verificación final en Windows comprende 17 pruebas Jest y 10 Vitest. Los avisos originales son GHSA-ggr8-5vv4-36mx, GHSA-7589-6fvf-x4pw, GHSA-3g3m-2fjr-6pw4 y GHSA-g3hv-75wg-m249.
+En 002.2 npm audit pasó de 22 a 21 entradas (18 moderadas y 3 altas) y se aprobaron 17 pruebas Jest y 10 Vitest. Los avisos originales son GHSA-ggr8-5vv4-36mx, GHSA-7589-6fvf-x4pw, GHSA-3g3m-2fjr-6pw4 y GHSA-g3hv-75wg-m249. La revisión posterior distingue las dependencias de desarrollo, inicialización y runtime. [Auditoría y riesgos residuales](SECURITY.md#auditoría-final-de-012)
 
 ## Catálogo local
 
@@ -85,3 +85,5 @@ En 008, la mochila y la sustitución comparten el filtro de declaraciones explí
 En 009, Nginx sirve el build estático y reenvía /api al servicio Nest de la red Compose. El servicio initialize aplica las migraciones y carga únicamente productos del dataset que falten. Nest arranca tras la salida correcta de initialize. Su healthcheck consulta SQLite por el catálogo y Nginx arranca tras esa comprobación. Ambos servicios de SQLite usan un volumen nombrado en /app/storage. El esquema y las migraciones pertenecen a la imagen de inicialización y quedan fuera del montaje. [Guía de entrega](DEPLOYMENT.md)
 
 En 010, Comparador reúne la cotización de un GET acotado y el análisis existente por ID. Nest resuelve equivalencia, compra en envases enteros y destacados usando las reglas de los motores de compra. El módulo de almacenamiento de React valida borrador, selección e historial por separado. Dashboard agrega las instantáneas guardadas y Mi lista contrasta el borrador con la solicitud del último cálculo. La API y SQLite conservan el control de los precios y el catálogo. [Contratos y persistencia](PLANNING.md)
+
+Desde 011, la consulta por código activa la cámara a petición del usuario. BarcodeDetector y ZXing-WASM decodifican en el navegador. La API recibe el código al confirmar la consulta. El service worker precarga recursos estáticos versionados y la PWA usa el borrador y el historial del navegador sin conexión. El catálogo y los cálculos nuevos siguen dependiendo de la API. [Cámara y PWA](DEPLOYMENT.md#cámara-y-pwa)

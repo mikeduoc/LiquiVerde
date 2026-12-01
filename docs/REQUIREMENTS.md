@@ -27,4 +27,4 @@ El comparador y el dashboard cubren los bonus de la página 1. Guardar listas e 
 
 La fase 011 añade lectura mediante cámara a la consulta por código contemplada en la página 1 e instalación PWA como bonus de la página 2. La búsqueda y el código manual siguen disponibles. [Cámara y PWA](DEPLOYMENT.md#cámara-y-pwa)
 
-La fase 012 verifica la entrega reproducible del código ya publicado y prepara la configuración de hosting. Las correcciones de 012 requieren publicación autorizada y CI sobre el nuevo SHA. El bonus de hosting requiere una URL pública funcional. [Matriz de cumplimiento](INTEGRATION_REPORT.md#matriz-de-cumplimiento) · [Perfil público](DEPLOYMENT.md#alojamiento-y-perfil-público)
+La fase 012 preparó el perfil HTTPS y quedó publicada en `e6b74a1` con CI aprobado. La fase 013 consolidó la entrega técnica y la demostración. El bonus de alojamiento requiere una URL pública funcional y queda pendiente. [Matriz de cumplimiento](INTEGRATION_REPORT.md#matriz-de-cumplimiento) · [Demostración](DEMO.md) · [Perfil público](DEPLOYMENT.md#alojamiento-y-perfil-público)

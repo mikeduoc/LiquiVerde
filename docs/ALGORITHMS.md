@@ -20,7 +20,7 @@ El scoring permite interpretar las tres dimensiones de un producto y la evidenci
 
 La salida marca elegibilidad por cobertura cuando esta es al menos `0.70 − Number.EPSILON`. La marca acompaña la puntuación, incluso si es parcial. El rango económico relativo permite comparar precios del mismo escenario. Los índices ambientales reportados y simulados siguen metodologías distintas. Se expresan en puntos.
 
-El ejemplo `TEST-001` del README devuelve 71,86 puntos con cobertura completa. Su costo unitario es 1.490 CLP/kg en el rango de 1.470 a 2.080. La dimensión económica aporta 96,72 puntos y los indicadores simulados ambiental y social aportan 50 y 40 puntos, respectivamente, antes de aplicar los pesos.
+El ejemplo `TEST-001` de la [demostración](DEMO.md#comprobación-por-http) devuelve 71,86 puntos con cobertura completa. Su costo unitario es 1.490 CLP/kg en el rango de 1.470 a 2.080. La dimensión económica aporta 96,72 puntos y los indicadores simulados ambiental y social aportan 50 y 40 puntos, respectivamente, antes de aplicar los pesos.
 
 Para `M` referencias examinadas, el motor económico tarda O(M) y usa O(M) de memoria para precios e IDs. Combinar las tres dimensiones cuesta O(1). Estas cotas corresponden al cálculo en memoria. [Análisis](../apps/api/src/analysis.ts) · [Scoring](../apps/api/src/scoring.ts) · [Pesos HTTP](../apps/api/src/query-weights.ts) · [Pruebas](../apps/api/test/scoring.test.cjs)
 
@@ -52,7 +52,7 @@ Ahorro = original comparable − optimizado y porcentaje = 100 × ahorro/origina
 
 Para cada dimensión, sea `J` el conjunto de pares cubiertos con señales originales `oⱼ` y seleccionadas `sⱼ` del mismo método, fuente y clasificación. Los puntos originales y optimizados son `100 × Σ oⱼ / |J|` y `100 × Σ sⱼ / |J|`. La diferencia es optimizado menos original. Si `J` está vacío, los tres valores son `null`. Las coberturas original, optimizada y de pares dividen sus respectivos conteos por las necesidades cubiertas. Con cero cubiertas esas coberturas valen cero. `evidenceCoverage` divide las compras seleccionadas con evidencia por todas las necesidades solicitadas. Los puntos son indicadores simulados.
 
-Ejemplo reproducible con la [petición del README](../README.md#optimizar-una-lista). Para 1 kg de `demo-01` y 1.500 CLP, el original cuesta 1.490 CLP y la solución elige `demo-arroz-1-4` por 1.470 CLP. Ahorra 20 CLP, aproximadamente 1,34 %, con +30 puntos ambientales, 0 puntos sociales y 100 % de cobertura de pares en ambas dimensiones. [Preparación y cálculos](../apps/api/src/shopping-model.ts) · [Solver](../apps/api/src/knapsack.ts) · [Pruebas del motor](../apps/api/test/knapsack.test.cjs) · [Pruebas HTTP](../apps/api/test/base.test.cjs)
+Ejemplo reproducible con la [petición de la demostración](DEMO.md#comprobación-por-http). Para 1 kg de `demo-01` y 1.500 CLP, el original cuesta 1.490 CLP y la solución elige `demo-arroz-1-4` por 1.470 CLP. Ahorra 20 CLP, aproximadamente 1,34 %, con +30 puntos ambientales, 0 puntos sociales y 100 % de cobertura de pares en ambas dimensiones. [Preparación y cálculos](../apps/api/src/shopping-model.ts) · [Solver](../apps/api/src/knapsack.ts) · [Pruebas del motor](../apps/api/test/knapsack.test.cjs) · [Pruebas HTTP](../apps/api/test/base.test.cjs)
 
 ### Verificación y rendimiento
 

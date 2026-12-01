@@ -7,7 +7,7 @@ En 003 Codex amplió el dataset ficticio a 100 productos, implementó la migraci
 
 En 004 Codex contrastó el contrato oficial de Open Food Facts, implementó el cliente, el análisis determinista, su ficha, las pruebas y la documentación. Comprobó el código publicado por el proveedor en su entorno de pruebas. Los datos del catálogo de demostración conservaron su clasificación simulada.
 
-En 005 Codex implementó el optimizador exacto de elección múltiple, la API, la vista, la documentación y las pruebas. Creó una referencia exhaustiva independiente, comprobó 300 instancias reproducibles, midió casos representativos y adversos y verificó en Edge el flujo local. El resultado de Open Food Facts en producción se comprobó con una consulta real. Las decisiones y los límites se documentan en ALGORITHMS.md.
+En 005 Codex implementó el optimizador exacto de elección múltiple, la API, la vista, la documentación y las pruebas. Creó una referencia exhaustiva independiente, comprobó 300 instancias reproducibles, midió casos representativos y adversos y verificó en Edge el flujo local. Comprobó el servicio público de Open Food Facts con una consulta real desde una instancia local. Las decisiones y los límites se documentan en ALGORITHMS.md.
 
 En 006 Codex implementó y documentó el ranking matemático de sustitución y su integración con la ficha y la lista. Añadió pruebas de comparabilidad, ranking, API, validación web y selección explícita. Ejecutó las suites, verificó los 300 escenarios exhaustivos de regresión de la mochila y probó el flujo en Edge.
 
@@ -24,3 +24,5 @@ En 011 Codex implementó el escáner con confirmación manual, la alternativa lo
 En el Objetivo 5 de 012 Codex contrastó las fórmulas y reglas con la implementación, reprodujo los ejemplos por HTTP, revisó el dataset y actualizó la documentación y la matriz de entregables. [Verificación](INTEGRATION_REPORT.md#verificación-de-fórmulas-y-entregables-en-012)
 
 En los objetivos 1 a 4 de 012 Codex examinó avisos de npm y de las imágenes, aplicó parches específicos, preparó el perfil HTTPS y ejecutó pruebas de regresión, seguridad, navegador y persistencia SQLite. Consultó condiciones y precios oficiales de alojamiento. [Seguridad](SECURITY.md#auditoría-final-de-012) · [Despliegue](DEPLOYMENT.md#alojamiento-y-perfil-público)
+
+En 013 Codex contrastó la entrega con las seis páginas de la consigna, consolidó el README, preparó la demostración y ajustó los enlaces y referencias de estado. Comprobó en una copia de los archivos versionados ambos arranques y reprodujo las consultas de la demo. [Cierre de la entrega](INTEGRATION_REPORT.md#cierre-documental-y-verificación-de-entrega-en-013)
