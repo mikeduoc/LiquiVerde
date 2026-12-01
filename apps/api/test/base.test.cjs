@@ -191,6 +191,50 @@ describe('catálogo ampliado', () => {
     await get('products/barcode/TEST-999').expect(404);
     await get('products/barcode/invalid').expect(400);
   });
+
+  const line = { productId:'demo-01',quantity:1,unit:'kg',required:true,allowAlternatives:true };
+  const post = body => request(app.getHttpServer()).post('/api/shopping-lists/optimize').send(body);
+  test('optimiza con Prisma y SQLite sin depender de Open Food Facts',async () => {
+    const lookup = jest.spyOn(app.get(OpenFoodFacts),'lookup').mockRejectedValue(new OffFailure('unavailable'));
+    try {
+      const {body} = await post({budget:1500,needs:[line]}).expect(200);
+      expect(body).toMatchObject({status:'feasible',classification:'simulado',originalCost:1490,
+        lines:[{original:{productId:'demo-01'},selected:{requested:1,unit:'kg',price:{currency:'CLP'}}}]});
+      expect(body.optimizedCost).toBeLessThanOrEqual(1500);
+      expect(body.remainingBudget+body.optimizedCost).toBe(1500);
+      expect(body.saving).toBe(1490-body.optimizedCost);
+      expect(lookup).not.toHaveBeenCalled();
+    } finally { lookup.mockRestore(); }
+  });
+  test('respeta permiso, envases, opciones omitidas y devuelve inviabilidad con mínimo',async () => {
+    const needs=[{...line,quantity:1.1,allowAlternatives:false},
+      {...line,productId:'demo-05',unit:'L',required:false,priority:5}];
+    const {body} = await post({budget:2980,needs}).expect(200);
+    expect(body).toMatchObject({status:'feasible',optimizedCost:2980,saving:0,omitted:['demo-05'],omittedOriginalCost:1190,
+      lines:[{selected:{packages:2,acquired:2,excess:.9}}, {selected:null}]});
+    expect((await post({budget:2979,needs}).expect(200)).body).toMatchObject({status:'infeasible',minimumBudget:2980});
+  });
+  test('rechaza entrada inválida, solapamiento o producto inexistente',async () => {
+    for (const body of [
+      {budget:1000,needs:[]}, {budget:500001,needs:[line]}, {budget:1000,needs:[{...line,quantity:0}]},
+      {budget:1000,needs:[{...line,quantity:1/3}]}, {budget:1000,needs:[{...line,unit:'L'}]},
+      {budget:1000,needs:[line,line]}, {budget:1000,needs:[line,{...line,productId:'demo-02'}]},
+      {budget:1000,needs:[{...line,clp:0}]}, {budget:1000,needs:[line],weights:{economic:1,environmental:.1,social:0}},
+      {budget:1000,needs:Array.from({length:31},(_,i)=>({...line,productId:'demo-'+i}))}
+    ]) await post(body).expect(400);
+    await post({budget:1000,needs:[{...line,productId:'no-existe'}]}).expect(404);
+  });
+  test('faltan precios y exceso de alternativas tienen resultados explícitos',async () => {
+    const database = app.get(Database);
+    const make = (id, prices) => ({id,name:id,category:'otros',group:'grupo-prueba',quantity:1,unit:'kg',
+      source:'Prueba',classification:'simulado',prices});
+    await database.product.create({data:make('no-price',undefined)});
+    const missing = await post({budget:1000,needs:[{...line,productId:'no-price'}]}).expect(200);
+    expect(missing.body).toMatchObject({status:'infeasible',minimumBudget:null,missing:['no-price'],originalCost:null});
+    const create = i => ({create:[{id:'price-'+i,clp:100,source:'Prueba',observedOn:'2026-11-30',classification:'simulado'}]});
+    for (let i=0;i<11;i++) await database.product.create({data:make('option-'+i,create(i))});
+    await post({budget:1000,needs:[{...line,productId:'option-0'}]}).expect(422);
+  });
 });
 test('dataset de 100 productos con diez por categoría', () => {
   expect(rows).toHaveLength(100);

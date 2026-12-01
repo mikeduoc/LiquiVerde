@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { catalog, categories, analyze, dimensions, type Product } from './api';
+import { Shopping, type Draft } from './shopping';
 import './style.css';
 
 const money = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
@@ -36,6 +37,7 @@ function Sustainability({ analysis }: { analysis: Awaited<ReturnType<typeof anal
 }
 
 function App() {
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ q: '', category: '', page: 1 });
   const [code, setCode] = useState('');
@@ -86,9 +88,15 @@ function App() {
 
   const local = selected?.origin === 'local' ? selected.product : null;
   const external = selected?.origin === 'open-food-facts' ? selected.product : null;
+  function add(product: Product) {
+    setDrafts(items => items.length >= 30 || items.some(item => item.productId === product.id) ? items :
+      [...items, { productId: product.id, name: product.name, quantity: String(product.quantity), unit: product.unit,
+        required: true, allowAlternatives: true, priority: '1' }]);
+  }
   return <main>
     <h1>LiquiVerde</h1>
     <p>Catálogo de alimentos para Chile. Los datos de demostración son simulados.</p>
+    <p><a href="#shopping">Ir a la lista de compras ({drafts.length})</a></p>
     <form onSubmit={event => { event.preventDefault(); apply({ ...filters, q: search.trim(), page: 1 }); }}>
       <label>Nombre o marca <input value={search} maxLength={80} onChange={event => setSearch(event.target.value)} /></label>
       <button>Buscar</button>
@@ -140,6 +148,10 @@ function App() {
         <ul>{page.items.map(product => <li key={product.id}>
           <button type="button" onClick={() => open('id', product.id)}>{product.name}</button>
           {' · '}{quantity.format(product.quantity)} {product.unit}{' · '}<Price product={product} />
+          <div><button type="button" disabled={drafts.length >= 30 || drafts.some(item => item.productId === product.id)}
+            onClick={() => add(product)} aria-label={'Agregar ' + product.name}>
+            {drafts.some(item => item.productId === product.id) ? 'En la lista' : 'Agregar'}
+          </button></div>
         </li>)}</ul>
         {page.total > 0 && <nav aria-label="Paginación del catálogo">
           <button disabled={page.page === 1} onClick={() => apply({ ...filters, page: page.page - 1 })}>Anterior</button>
@@ -148,6 +160,7 @@ function App() {
         </nav>}
       </>}
     </section>
+    <Shopping drafts={drafts} setDrafts={setDrafts} />
   </main>;
 }
 createRoot(document.getElementById('root')!).render(<App />);

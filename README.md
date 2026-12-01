@@ -1,6 +1,6 @@
 # LiquiVerde
 
-Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código ingresado manualmente. La ficha muestra puntuaciones de sostenibilidad y cobertura. Los códigos comerciales válidos ausentes en SQLite se consultan bajo demanda en Open Food Facts. La optimización de listas y los cálculos de ahorro corresponden a fases futuras.
+Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código ingresado manualmente. La ficha muestra puntuaciones de sostenibilidad y cobertura. Los códigos comerciales válidos ausentes en SQLite se consultan bajo demanda en Open Food Facts. La lista de compras optimiza envases enteros bajo un presupuesto y compara el gasto y la evidencia de las necesidades cubiertas.
 
 ## Ejecutar en Windows con PowerShell
 
@@ -66,3 +66,23 @@ Invoke-RestMethod 'http://127.0.0.1:3000/api/products/barcode/TEST-001/analysis?
 ```
 
 Los resultados de Open Food Facts se atribuyen y muestran como reportados. En [Fuentes de datos](docs/DATA_SOURCES.md) consta su licencia y en [Algoritmos](docs/ALGORITHMS.md) se describe el cálculo y el significado de la cobertura.
+
+## Optimizar una lista
+
+Desde el catálogo, agrega productos y ajusta las cantidades, prioridades opcionales y permisos de sustitución. Indica el presupuesto y elige Ahorro, Equilibrado o Sostenible. También puedes editar los tres pesos. Consolida las cantidades de productos de un mismo grupo de equivalencia. La lista se mantiene en la sesión de la vista y la API usa precios de SQLite.
+
+```powershell
+$body = @{
+  budget = 1500
+  needs = @(@{
+    productId = 'demo-01'
+    quantity = 1
+    unit = 'kg'
+    required = $true
+    allowAlternatives = $true
+  })
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod http://127.0.0.1:3000/api/shopping-lists/optimize -Method Post -ContentType 'application/json' -Body $body
+```
+
+El ejemplo usa precios simulados. Consulta [Algoritmos](docs/ALGORITHMS.md) para las reglas de exactitud, ahorro y cobertura y [Arquitectura](docs/ARCHITECTURE.md) para los límites de la API.
