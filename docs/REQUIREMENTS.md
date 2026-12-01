@@ -5,4 +5,6 @@ El cálculo de ahorro e impacto figura como bonus en p. 1 y entregable en p. 4. 
 
 La fase 1 entrega únicamente la base ejecutable y un catálogo de demostración. Docker, CI, PWA, Playwright, el diseño definitivo y Open Food Facts quedan pendientes.
 
-La fase 003 implementa el catálogo local, sus 100 productos simulados, búsqueda, categorías, paginación y consulta manual por código. El precio por unidad comparable y la procedencia se exponen con las observaciones. La integración externa y los algoritmos de negocio permanecen planificados.
+La fase 003 implementa el catálogo local, sus 100 productos simulados, búsqueda, categorías, paginación y consulta manual por código. El precio por unidad comparable y la procedencia se exponen con las observaciones. La consulta por código siempre incluye primero el catálogo local.
+
+La fase 004 implementa consulta externa por código y el scoring económico, ambiental y social. La búsqueda textual sigue en SQLite. Pesos, tolerancia y umbral del 70 % son decisiones del proyecto. La mochila, los cálculos de ahorro y el ranking de sustituciones siguen planificados.

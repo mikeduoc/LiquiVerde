@@ -2,6 +2,7 @@ const { settings, databaseDirectory } = require('../dist/config');
 const { NestFactory } = require('@nestjs/core');
 const { AppModule } = require('../dist/app');
 const { Database } = require('../dist/database');
+const { OpenFoodFacts, OffFailure } = require('../dist/open-food-facts');
 const { loadDataset } = require('../dist/dataset');
 const rows = require('../../../data/products.json');
 const request = require('supertest');
@@ -102,6 +103,48 @@ describe('catálogo ampliado', () => {
   afterAll(async () => { if (app) await app.close(); });
   const get = path => request(app.getHttpServer()).get('/api/' + path);
 
+  test('análisis local completo y parcial con pesos personalizados', async () => {
+    const { body } = await get('products/demo-01/analysis').expect(200);
+    expect(body.origin).toBe('local');
+    expect(body.analysis).toMatchObject({ coverage:1, status:'complete' });
+    expect(body.analysis.dimensions.environmental.value).toBe(50);
+    expect(body.analysis.dimensions.social.value).toBe(40);
+    const partial = await get('products/demo-02/analysis?economic=0.5&environmental=0.3&social=0.2').expect(200);
+    expect(partial.body.analysis).toMatchObject({ coverage:0.5, status:'partial', eligibleByCoverage:false });
+    await get('products/demo-01/analysis?economic=1').expect(400);
+    await get('products/demo-01/analysis?economic=0&environmental=0&social=0').expect(400);
+    await get('products/no-existe/analysis').expect(404);
+  });
+  test('códigos locales y errores externos conservan el catálogo', async () => {
+    const off = app.get(OpenFoodFacts);
+    const lookup = jest.spyOn(off,'lookup').mockRejectedValue(new OffFailure('unavailable'));
+    try {
+      expect((await get('products/barcode/TEST-001/analysis').expect(200)).body.origin).toBe('local');
+      await get('products/barcode/TEST-999/analysis').expect(404);
+      await get('products/barcode/3274080005004/analysis').expect(400);
+      expect(lookup).not.toHaveBeenCalled();
+      await get('products/barcode/3274080005003/analysis').expect(503);
+      lookup.mockRejectedValueOnce(new OffFailure('limited'));
+      await get('products/barcode/3274080005003/analysis').expect(429);
+      lookup.mockRejectedValueOnce(new OffFailure('not-found'));
+      await get('products/barcode/3274080005003/analysis').expect(404);
+      expect((await get('products').expect(200)).body.total).toBe(100);
+    } finally { lookup.mockRestore(); }
+  });
+  test('Green-Score externo se reporta sin asignar precio o señal social', async () => {
+    const lookup = jest.spyOn(app.get(OpenFoodFacts),'lookup').mockResolvedValue({
+      code:'3274080005003', attributes:{greenScore:72}
+    });
+    try {
+      const { body } = await get('products/barcode/3274080005003/analysis').expect(200);
+      expect(body).toMatchObject({ origin:'open-food-facts', classification:'reportado', analysis:{
+        status:'partial', coverage:0.35, eligibleByCoverage:false, score:72,
+        dimensions:{ economic:{value:null}, social:{value:null}, environmental:{value:72} }
+      } });
+      expect(body.product.id).toBeUndefined();
+      expect((await get('products').expect(200)).body.total).toBe(100);
+    } finally { lookup.mockRestore(); }
+  });
   test('busca nombre en mayúsculas y minúsculas', async () => {
     const first = await get('products?q=ma%C3%ADz').expect(200);
     const upper = await get('products?q=MA%C3%8DZ').expect(200);

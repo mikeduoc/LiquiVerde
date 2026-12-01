@@ -5,8 +5,8 @@ import { barcodePattern, categories, categoryExists, searchKey, unitPrice } from
 import { Database, DatabaseModule } from './database';
 
 const relations = { prices: { orderBy: [{ observedOn: 'desc' }, { id: 'asc' }] }, evidence: { orderBy: { dimension: 'asc' } } } as const;
-const include = { prices: { orderBy: [...relations.prices.orderBy] }, evidence: relations.evidence };
-type Product = Prisma.ProductGetPayload<{ include: typeof include }>;
+export const include = { prices: { orderBy: [...relations.prices.orderBy] }, evidence: relations.evidence };
+export type Product = Prisma.ProductGetPayload<{ include: typeof include }>;
 const string = { type: 'string' } as const;
 const nullable = { ...string, nullable: true };
 const number = { type: 'number' } as const;
@@ -24,9 +24,9 @@ const productFields = {
     id: string, productId: string, dimension: string, value: { ...number, nullable: true }, ...origin
   } } }
 };
-const productSchema = { type: 'object' as const, properties: productFields, required: Object.keys(productFields) };
+export const productSchema = { type: 'object' as const, properties: productFields, required: Object.keys(productFields) };
 
-function serialize(row: Product) {
+export function serialize(row: Product) {
   const { searchName, searchBrand, ...product } = row;
   void searchName;
   void searchBrand;

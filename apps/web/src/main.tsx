@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { catalog, categories, detail, type Product } from './api';
+import { catalog, categories, analyze, dimensions, type Product } from './api';
 import './style.css';
 
 const money = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
@@ -14,6 +14,27 @@ function Price({ product }: { product: Product }) {
     {' · '}{price.classification}</span>;
 }
 
+const labels = { economic: 'Económica', environmental: 'Ambiental', social: 'Social' };
+const points = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
+const percent = new Intl.NumberFormat('es-CL', { style: 'percent', maximumFractionDigits: 1 });
+
+function Sustainability({ analysis }: { analysis: Awaited<ReturnType<typeof analyze>>['analysis'] }) {
+  const title = { complete: 'Puntuación global', partial: 'Puntuación parcial', unavailable: 'Puntuación no disponible' };
+  return <div>
+    <h3>Sostenibilidad</h3>
+    <p><strong>{title[analysis.status]}</strong>{analysis.score !== null && ' · ' + points.format(analysis.score) + '/100'}</p>
+    <p>Cobertura ponderada · {percent.format(analysis.coverage)}</p>
+    <ul>{dimensions.map(key => {
+      const item = analysis.dimensions[key];
+      return <li key={key}><strong>{labels[key]}</strong> · {item.value === null ? 'Desconocida' : points.format(item.value) + '/100'}
+        {' · peso '}{percent.format(analysis.weights[key])}
+        <div>{item.explanation}{item.source && ' Fuente · ' + item.source}</div>
+      </li>;
+    })}</ul>
+    <p>El resultado resume los datos disponibles. La cobertura parcial puede afectar la comparación entre productos.</p>
+  </div>;
+}
+
 function App() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ q: '', category: '', page: 1 });
@@ -23,7 +44,7 @@ function App() {
   const [categoryFailed, setCategoryFailed] = useState(false);
   const [failed, setFailed] = useState(false);
   const [target, setTarget] = useState<{ kind: 'id' | 'barcode'; value: string }>();
-  const [selected, setSelected] = useState<Product>();
+  const [selected, setSelected] = useState<Awaited<ReturnType<typeof analyze>>>();
   const [detailError, setDetailError] = useState('');
 
   useEffect(() => {
@@ -46,7 +67,7 @@ function App() {
   useEffect(() => {
     if (!target) return;
     const controller = new AbortController();
-    detail(target.kind, target.value, controller.signal).then(setSelected).catch((error: unknown) => {
+    analyze(target.kind, target.value, controller.signal).then(setSelected).catch((error: unknown) => {
       if (!controller.signal.aborted) setDetailError(error instanceof Error ? error.message : 'No se pudo consultar el detalle.');
     });
     return () => controller.abort();
@@ -63,6 +84,8 @@ function App() {
     setTarget({ kind, value });
   }
 
+  const local = selected?.origin === 'local' ? selected.product : null;
+  const external = selected?.origin === 'open-food-facts' ? selected.product : null;
   return <main>
     <h1>LiquiVerde</h1>
     <p>Catálogo de alimentos para Chile. Los datos de demostración son simulados.</p>
@@ -84,18 +107,31 @@ function App() {
       <h2 id="detail-title">Detalle del producto</h2>
       {detailError && <p role="alert">{detailError}</p>}
       {!detailError && !selected && <p role="status">Cargando detalle…</p>}
-      {selected && <>
-        <h3>{selected.name}</h3>
-        <p>{selected.description ?? 'Descripción desconocida'}</p>
-        <p>{selected.brand ?? 'Marca desconocida'} · {quantity.format(selected.quantity)} {selected.unit} · {selected.classification}</p>
-        <p><Price product={selected} /></p>
-        <p>Procedencia del producto · {selected.source}</p>
-        {selected.prices[0] && <p>Procedencia del precio · {selected.prices[0].source} · {selected.prices[0].observedOn ?? 'Fecha desconocida'}</p>}
+      {local && <>
+        <h3>{local.name}</h3>
+        <p>{local.description ?? 'Descripción desconocida'}</p>
+        <p>{local.brand ?? 'Marca desconocida'} · {quantity.format(local.quantity)} {local.unit} · {local.classification}</p>
+        <p><Price product={local} /></p>
+        <p>Procedencia del producto · {local.source}</p>
+        {local.prices[0] && <p>Procedencia del precio · {local.prices[0].source} · {local.prices[0].observedOn ?? 'Fecha desconocida'}</p>}
         <p>Evidencia ambiental y social</p>
-        {selected.evidence.length ? <ul>{selected.evidence.map(e => <li key={e.dimension}>
+        {local.evidence.length ? <ul>{local.evidence.map(e => <li key={e.dimension}>
           {e.dimension === 'environment' ? 'Ambiental' : e.dimension === 'social' ? 'Social' : e.dimension} · {e.value ?? 'Desconocida'} · {e.classification}
         </li>)}</ul> : <p>Desconocida</p>}
       </>}
+      {external && <>
+        <h3>{external.attributes.name ?? 'Nombre desconocido'} · {external.code}</h3>
+        <p>{external.attributes.brand ?? 'Marca desconocida'} · {external.attributes.quantity ?? 'Cantidad desconocida'}</p>
+        <p>Datos reportados por <a href={external.attributionUrl} rel="noreferrer">Open Food Facts</a> · ODbL</p>
+        <p>Consultado · {new Date(external.provenance.queriedAt).toLocaleString('es-CL')}</p>
+        <p>{external.provenance.limitations}</p>
+        <p>Precio en Chile · Desconocido</p>
+        {external.attributes.ingredients && <p>Ingredientes reportados · {external.attributes.ingredients}</p>}
+        {external.attributes.labelTags && <p>Etiquetas reportadas · {external.attributes.labelTags.join(', ')}</p>}
+        {external.attributes.countryTags && <p>Países reportados · {external.attributes.countryTags.join(', ')}</p>}
+        {Object.values(external.attributes).some(value => value === null) && <p>Información incompleta.</p>}
+      </>}
+      {selected && <Sustainability analysis={selected.analysis} />}
     </section>}
     <section aria-labelledby="catalog-title">
       <h2 id="catalog-title">Productos</h2>

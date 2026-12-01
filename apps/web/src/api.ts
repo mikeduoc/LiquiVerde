@@ -26,6 +26,9 @@ function product(v: unknown): v is Product {
 async function read(path: string, signal?: AbortSignal): Promise<unknown> {
   const res = await fetch('/api/' + path, { signal });
   if (res.status === 404 && path.startsWith('products/')) throw new Error('Producto o código inexistente.');
+  if (res.status === 429 && path.endsWith('/analysis')) throw new Error('Open Food Facts alcanzó su límite de consultas. Intenta más tarde.');
+  if (res.status === 503 && path.endsWith('/analysis')) throw new Error('Open Food Facts no está disponible temporalmente. El catálogo local sigue disponible.');
+  if (res.status === 400 && path.endsWith('/analysis')) throw new Error('El código o identificador ingresado no es válido.');
   if (!res.ok) throw new Error('Error HTTP ' + res.status);
   return res.json();
 }
@@ -48,4 +51,73 @@ export async function categories(signal?: AbortSignal): Promise<Category[]> {
   if (!Array.isArray(result) || !result.every(row => record(row) && text(row.id) && text(row.name)))
     throw new Error('Formato de categorías inválido');
   return result;
+}
+
+export const dimensions = ['economic', 'environmental', 'social'] as const;
+type Dimension = typeof dimensions[number];
+interface Assessment { value: number | null; source: string | null; method: string; explanation: string }
+interface Score {
+  score: number | null;
+  status: 'complete' | 'partial' | 'unavailable';
+  coverage: number;
+  eligibleByCoverage: boolean;
+  evaluated: Dimension[];
+  weights: Record<Dimension, number>;
+  dimensions: Record<Dimension, Assessment>;
+  limitations: string[];
+}
+interface ExternalProduct {
+  code: string;
+  attributionUrl: string;
+  attributes: {
+    name: string | null; brand: string | null; quantity: string | null; ingredients: string | null;
+    greenGrade: string | null; greenScore: number | null; updatedAt: string | null;
+    categoryTags: string[] | null; labelTags: string[] | null; countryTags: string[] | null;
+  };
+  provenance: { source: string; queriedAt: string; method: string; classification: 'reportado'; limitations: string };
+}
+type AnalysisResponse = { classification: string; analysis: Score } &
+  ({ origin: 'local'; product: Product } | { origin: 'open-food-facts'; product: ExternalProduct });
+const fraction = (v: unknown) => nonnegative(v) && v <= 1;
+const points = (v: unknown) => v === null || (nonnegative(v) && v <= 100);
+const strings = (v: unknown) => Array.isArray(v) && v.every(text);
+
+function score(v: unknown): v is Score {
+  if (!record(v) || !record(v.dimensions) || !record(v.weights)) return false;
+  const { dimensions: values, weights } = v;
+  return points(v.score) && fraction(v.coverage) && typeof v.eligibleByCoverage === 'boolean' &&
+    ['complete', 'partial', 'unavailable'].some(status => status === v.status) &&
+    Array.isArray(v.evaluated) && v.evaluated.every(item => dimensions.includes(item)) &&
+    strings(v.limitations) && dimensions.every(key => {
+      const entry = values[key];
+      return fraction(weights[key]) && record(entry) && points(entry.value) &&
+        optional(entry.source) && text(entry.method) && text(entry.explanation);
+    });
+}
+function external(v: unknown): v is ExternalProduct {
+  if (!record(v) || typeof v.code !== 'string' || !/^(?:[0-9]{8}|[0-9]{12,14})$/.test(v.code) ||
+      v.attributionUrl !== 'https://world.openfoodfacts.org/product/' + v.code ||
+      !record(v.attributes) || !record(v.provenance) || !record(v.attributeSources)) return false;
+  const { attributes, provenance, attributeSources } = v;
+  const names = ['name','brand','quantity','ingredients','updatedAt','greenGrade'];
+  const lists = ['categoryTags','labelTags','countryTags'];
+  return names.every(key => optional(attributes[key])) &&
+    lists.every(key => attributes[key] === null || strings(attributes[key])) && points(attributes.greenScore) &&
+    [...names, ...lists, 'greenScore'].every(key => {
+      const meta = attributeSources[key];
+      return record(meta) && text(meta.field) && meta.available === (attributes[key] !== null);
+    }) &&
+    provenance.source === 'Open Food Facts' && provenance.classification === 'reportado' &&
+    text(provenance.queriedAt) && text(provenance.method) && text(provenance.limitations);
+}
+export async function analyze(kind: 'id' | 'barcode', value: string, signal?: AbortSignal): Promise<AnalysisResponse> {
+  const path = 'products/' + (kind === 'barcode' ? 'barcode/' : '') + encodeURIComponent(value) + '/analysis';
+  const result = await read(path, signal);
+  if (!record(result) || !text(result.classification) || !score(result.analysis))
+    throw new Error('Formato de análisis inválido.');
+  if (result.origin === 'local' && product(result.product))
+    return { origin: result.origin, product: result.product, analysis: result.analysis, classification: result.classification as string };
+  if (result.origin === 'open-food-facts' && result.classification === 'reportado' && external(result.product))
+    return { origin: result.origin, product: result.product, analysis: result.analysis, classification: result.classification };
+  throw new Error('Formato de análisis inválido.');
 }

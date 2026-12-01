@@ -1,6 +1,6 @@
 # LiquiVerde
 
-Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código ingresado manualmente. Los cálculos de ahorro, los algoritmos de negocio y las integraciones externas corresponden a fases futuras.
+Catálogo local de 100 alimentos simulados para Chile, consultado desde SQLite. La web permite buscar por nombre o marca, filtrar por categoría, paginar y consultar detalles por identificador o por código ingresado manualmente. La ficha muestra puntuaciones de sostenibilidad y cobertura. Los códigos comerciales válidos ausentes en SQLite se consultan bajo demanda en Open Food Facts. La optimización de listas y los cálculos de ahorro corresponden a fases futuras.
 
 ## Ejecutar en Windows con PowerShell
 
@@ -19,7 +19,7 @@ Abre http://127.0.0.1:5173. La API escucha en http://127.0.0.1:3000/api y Swagge
 
 ## Configuración y comprobaciones
 
-DATABASE_URL indica un archivo SQLite local con prefijo file: y ruta relativa a apps/api/prisma/. PORT configura el puerto del backend y el destino del proxy de desarrollo. La fase actual funciona con datos locales y no requiere claves de API.
+DATABASE_URL indica un archivo SQLite local con prefijo file: y ruta relativa a apps/api/prisma/. PORT configura el puerto del backend y el destino del proxy de desarrollo. El catálogo y las pruebas funcionan con datos locales. La consulta externa solo requiere conexión a internet y no usa claves. `OFF_TIMEOUT_MS` configura el timeout (4000 ms por defecto, 100–15000). `OFF_CONTACT_EMAIL` admite un correo público de contacto opcional.
 
 ```powershell
 npm.cmd run lint
@@ -55,3 +55,14 @@ depuración y pruebas automatizadas.
 
 Los resultados fueron comprobados mediante compilaciones,
 pruebas automatizadas y verificaciones funcionales.
+
+## Análisis y consulta externa
+
+En instalaciones existentes basta reiniciar API y web con el código nuevo. El análisis reutiliza el catálogo migrado en la fase anterior. Usa `TEST-001` para comprobar la ficha local sin internet.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:3000/api/products/demo-01/analysis
+Invoke-RestMethod 'http://127.0.0.1:3000/api/products/barcode/TEST-001/analysis?economic=0.5&environmental=0.35&social=0.15'
+```
+
+Los resultados de Open Food Facts se atribuyen y muestran como reportados. En [Fuentes de datos](docs/DATA_SOURCES.md) consta su licencia y en [Algoritmos](docs/ALGORITHMS.md) se describe el cálculo y el significado de la cobertura.
