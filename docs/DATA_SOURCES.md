@@ -22,3 +22,9 @@ La comprobación real se hizo con el código 3274080005003 publicado en el ejemp
 La mochila usa el catálogo de simulación en SQLite. Cada compra conserva el costo por envase, la fecha y la fuente de la observación, el precio unitario comparable, y ambas evidencias con valor, fuente, clasificación y método. Cuando existe una cotización original, las alternativas deben compartir su fecha y fuente. Sin cotización original se puede elegir una alternativa simulada compatible y fechada, pero el ahorro de la cesta cubierta queda desconocido si incluye esa necesidad.
 
 El 30 de noviembre de 2026 se hizo una lectura limitada de producción de Open Food Facts v3.6 con el código de su ejemplo oficial 3274080005003. Respondió HTTP 200 con product_found y calificación not-applicable, sin Green-Score numérico. Es una comprobación separada de la lectura de staging de 004 y de las pruebas con mocks. Los datos externos no intervienen en las listas de esta fase.
+
+## Datos de sustitución
+
+El ranking usa productos simulados con categoría, grupo y dimensión de unidad compatibles, y cotizaciones del mismo escenario chileno en CLP. La referencia y el candidato deben compartir fecha, fuente y clasificación del precio. Los productos de Open Food Facts carecen de grupo y cotización local comparables y quedan fuera del ranking. Cada evidencia conserva su método, fuente y clasificación. Una pareja con información faltante o incompatible produce una diferencia desconocida.
+
+La taxonomía local representa uso culinario general. Para leche se separan los registros que declaran explícitamente «sin lactosa» o «deslactosada» en su nombre o descripción. Esa separación evita mezclar declaraciones conocidas. El dataset no verifica cumplimiento de dietas, alérgenos ni certificaciones y una declaración ausente permanece desconocida.

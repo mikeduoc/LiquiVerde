@@ -13,6 +13,7 @@ export interface Need {
 }
 export interface ShoppingRequest { budget: number; weights: Weights; needs: Need[] }
 const measureScale = 1000000;
+export const maximumDemandTicks = 1000000000;
 export function quantityTicks(quantity: number, unit: string) {
   const normalized = normalizeQuantity(quantity, unit);
   if (!normalized || (unit === 'unidad' && !Number.isInteger(quantity))) return null;
@@ -58,6 +59,23 @@ export function purchase(product: Product, demand: Measure) {
   };
 }
 export type Purchase = NonNullable<ReturnType<typeof purchase>>;
+export type Evidence = NonNullable<Purchase['environmentalEvidence']>;
+
+export function comparableEvidence(original: Evidence | null | undefined, candidate: Evidence | null | undefined) {
+  return !!original && !!candidate && original.source === candidate.source &&
+    original.method === candidate.method && original.classification === candidate.classification;
+}
+
+export function sameProductScenario(original: Product, candidate: Product) {
+  return !!original.category && candidate.category === original.category && candidate.group === original.group &&
+    candidate.classification === original.classification && candidate.source === original.source;
+}
+
+export function samePriceScenario(original: Purchase, candidate: Purchase) {
+  return original.price.source === candidate.price.source && original.price.observedOn === candidate.price.observedOn &&
+    original.price.classification === candidate.price.classification &&
+    original.price.currency === candidate.price.currency && original.price.market === candidate.price.market;
+}
 type Choice = { purchase: Purchase; cost: number; environmental: number | null; social: number | null };
 export interface Prepared {
   need: Need;
@@ -70,12 +88,10 @@ export function prepareGroup(need: Need, original: Product, peers: Product[], de
   const options: Choice[] = [];
   for (const candidate of peers) {
     const isOriginal = candidate.id === original.id;
-    if (!isOriginal && (!need.allowAlternatives || !original.category ||
-        candidate.category !== original.category || candidate.group !== original.group ||
-        candidate.classification !== original.classification || candidate.source !== original.source)) continue;
+    if (!isOriginal && (!need.allowAlternatives || !sameProductScenario(original, candidate))) continue;
     const option = isOriginal ? baseline : purchase(candidate, demand);
     if (!option) continue;
-    if (baseline && (option.price.source !== baseline.price.source || option.price.observedOn !== baseline.price.observedOn)) continue;
+    if (baseline && !samePriceScenario(baseline, option)) continue;
     options.push({ purchase: option, cost: option.cost,
       environmental: option.environmentalEvidence ? Math.round(option.environmentalEvidence.value * evidenceScale) : null,
       social: option.socialEvidence ? Math.round(option.socialEvidence.value * evidenceScale) : null });
@@ -93,8 +109,7 @@ function impact(lines: { original: Purchase | null; selected: Purchase | null }[
     const left = original?.[key], right = selected?.[key];
     if (left) originalCoverage++;
     if (right) optimizedCoverage++;
-    if (!left || !right || left.source !== right.source || left.method !== right.method ||
-        left.classification !== right.classification) continue;
+    if (!left || !right || !comparableEvidence(left, right)) continue;
     paired++;
     before += left.value;
     after += right.value;

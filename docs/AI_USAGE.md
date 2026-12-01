@@ -8,3 +8,5 @@ En 003 Codex amplió el dataset ficticio a 100 productos, implementó la migraci
 En 004 Codex contrastó el contrato oficial de Open Food Facts, implementó el cliente, el análisis determinista, su ficha, las pruebas y la documentación. Comprobó el código publicado por el proveedor en su entorno de pruebas. Los datos del catálogo de demostración conservaron su clasificación simulada.
 
 En 005 Codex implementó el optimizador exacto de elección múltiple, la API, la vista, la documentación y las pruebas. Creó una referencia exhaustiva independiente, comprobó 300 instancias reproducibles, midió casos representativos y adversos y verificó en Edge el flujo local. El resultado de Open Food Facts en producción se comprobó con una consulta real. Las decisiones y los límites se documentan en ALGORITHMS.md.
+
+En 006 Codex implementó y documentó el ranking matemático de sustitución y su integración con la ficha y la lista. Añadió pruebas de comparabilidad, ranking, API, validación web y selección explícita. Ejecutó las suites, verificó los 300 escenarios exhaustivos de regresión de la mochila y probó el flujo en Edge.

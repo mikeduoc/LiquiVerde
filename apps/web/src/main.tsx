@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { catalog, categories, analyze, dimensions, type Product } from './api';
-import { Shopping, type Draft } from './shopping';
+import { Shopping } from './shopping';
+import { chooseSubstitute, groupKey, type Draft } from './shopping-draft';
+import { Substitution } from './substitution';
 import './style.css';
 
 const money = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' });
@@ -91,6 +93,7 @@ function App() {
   function add(product: Product) {
     setDrafts(items => items.length >= 30 || items.some(item => item.productId === product.id) ? items :
       [...items, { productId: product.id, name: product.name, quantity: String(product.quantity), unit: product.unit,
+        groupKey: groupKey(product.category, product.group, product.unit),
         required: true, allowAlternatives: true, priority: '1' }]);
   }
   return <main>
@@ -140,6 +143,11 @@ function App() {
         {Object.values(external.attributes).some(value => value === null) && <p>Información incompleta.</p>}
       </>}
       {selected && <Sustainability analysis={selected.analysis} />}
+      {local && <Substitution key={local.id} product={local} draft={drafts.find(row => row.productId === local.id)}
+        onChoose={(result, row) => setDrafts(chooseSubstitute(drafts, result.product.id, {
+          productId: row.candidate.productId, name: row.candidate.name, quantity: String(result.requested.quantity),
+          unit: result.requested.unit, groupKey: groupKey(result.product.category, result.product.group, row.candidate.unit)
+        }))} />}
     </section>}
     <section aria-labelledby="catalog-title">
       <h2 id="catalog-title">Productos</h2>

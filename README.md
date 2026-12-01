@@ -86,3 +86,13 @@ Invoke-RestMethod http://127.0.0.1:3000/api/shopping-lists/optimize -Method Post
 ```
 
 El ejemplo usa precios simulados. Consulta [Algoritmos](docs/ALGORITHMS.md) para las reglas de exactitud, ahorro y cobertura y [Arquitectura](docs/ARCHITECTURE.md) para los límites de la API.
+
+## Buscar sustitutos
+
+Abre un producto local para consultar alternativas en su ficha. Indica cantidad, unidad y preferencias y pulsa «Buscar alternativas». La ficha distingue las opciones con evidencia suficiente de las que solo pueden evaluarse parcialmente. Puedes agregar una alternativa o reemplazar explícitamente la necesidad original. La lista conserva la cantidad solicitada.
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:3000/api/products/demo-01/substitutes?quantity=1&unit=kg&limit=1'
+```
+
+Los costos y las señales son simulados. Consulta las reglas en [Algoritmos](docs/ALGORITHMS.md).

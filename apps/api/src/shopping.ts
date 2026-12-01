@@ -4,7 +4,7 @@ import { include } from './catalog';
 import { Database, DatabaseModule } from './database';
 import { limits, OptimizationLimit, optimizerWeights } from './knapsack';
 import { defaults, type Weights } from './scoring';
-import { prepareGroup, quantityTicks, shoppingResult, type Need, type ShoppingRequest } from './shopping-model';
+import { maximumDemandTicks, prepareGroup, quantityTicks, shoppingResult, type Need, type ShoppingRequest } from './shopping-model';
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -34,7 +34,7 @@ function parse(input: unknown): ShoppingRequest {
         typeof row.required !== 'boolean' || typeof row.allowAlternatives !== 'boolean')
       throw new BadRequestException('Necesidad inválida en posición ' + (index + 1));
     const demand = quantityTicks(row.quantity, row.unit);
-    if (!demand || demand.ticks > 1000000000)
+    if (!demand || demand.ticks > maximumDemandTicks)
       throw new BadRequestException('Cantidad o precisión inválida en posición ' + (index + 1));
     const priority = row.priority ?? 1;
     if (typeof priority !== 'number' || !Number.isInteger(priority) || priority < 1 || priority > 1000 || row.priority === null)
@@ -97,7 +97,7 @@ const weights = { type: 'object' as const, required: ['economic','environmental'
   economic: { ...num, example: 0.5 }, environmental: { ...num, example: 0.35 }, social: { ...num, example: 0.15 }
 } };
 const evidence = { type: 'object' as const, nullable: true, properties: { value: num, source: str, classification: str, method: str } };
-const offer = { type: 'object' as const, nullable: true, properties: {
+export const purchaseSchema = { type: 'object' as const, nullable: true, properties: {
   productId: str, name: str, packages: int, packageQuantity: num, packageUnit: str, requested: num, acquired: num, excess: num,
   unit: str, packagePrice: int, unitPrice: num, cost: int,
   price: { type: 'object' as const, properties: { source: str, observedOn: str, classification: str, currency: str, market: str } },
@@ -110,7 +110,7 @@ const impact = { type: 'object' as const, properties: {
 const result = { type: 'object' as const, properties: {
   status: { ...str, enum: ['feasible','infeasible'] }, budget: int, weights, classification: str, methodology: str,
   lines: { type: 'array' as const, items: { type: 'object' as const, properties: {
-    ...itemFields, name: str, original: offer, selected: offer
+    ...itemFields, name: str, original: purchaseSchema, selected: purchaseSchema
   } } }, originalCost: nullable, minimumBudget: nullable, missing: strings, covered: strings, omitted: strings,
   optimizedCost: int, remainingBudget: int, comparableOriginalCost: nullable, saving: nullable, savingPercent: nullable,
   omittedOriginalCost: nullable, optionalPriority: int, objective: weights, utility: num,

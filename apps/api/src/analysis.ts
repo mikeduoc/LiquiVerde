@@ -4,7 +4,9 @@ import { include, productSchema, serialize, type Product } from './catalog';
 import { unitPrice } from './catalog-data';
 import { Database, DatabaseModule } from './database';
 import { commercialCode, OffFailure, OpenFoodFacts, OpenFoodFactsModule, OFF_SOURCE } from './open-food-facts';
-import { combine, defaults, dimensions, economicScore, scaleEvidence, validWeights, type ComparablePrice, type Dimension, type Weights } from './scoring';
+import { combine, economicScore, scaleEvidence, type ComparablePrice, type Dimension, type Weights } from './scoring';
+
+import { weightsFrom } from './query-weights';
 
 const simulatedMethod = 'Indicador simulado del escenario LiquiVerde, escala 0–1';
 const economicMethod = 'Mínimo y máximo de precios unitarios comparables del mismo escenario';
@@ -14,18 +16,6 @@ type Assessment = { value: number | null; source: string | null; method: string;
 type Assessments = Record<Dimension, Assessment>;
 const unknown = (explanation: string, source: string | null = null): Assessment =>
   ({ value: null, source, method: unknownMethod, explanation });
-
-function weightsFrom(query: Record<string, unknown>): Weights {
-  if (Object.keys(query).length === 0) return { ...defaults };
-  const valid = Object.keys(query).length === 3 && dimensions.every(key => {
-    const value = query[key];
-    return typeof value === 'string' && /^(?:0(?:\.\d{1,16})?|1(?:\.0{1,16})?)$/.test(value);
-  });
-  if (!valid) throw new BadRequestException('Indique economic, environmental y social con decimales entre 0 y 1.');
-  const weights = { economic: Number(query.economic), environmental: Number(query.environmental), social: Number(query.social) };
-  if (!validWeights(weights)) throw new BadRequestException('La suma de pesos debe ser 1.');
-  return weights;
-}
 
 function comparable(product: Pick<Product, 'id' | 'quantity' | 'unit' | 'category' | 'group' | 'classification'>,
   price: Product['prices'][number] | undefined): ComparablePrice | null {

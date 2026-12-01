@@ -7,6 +7,8 @@ La fase 1 entrega únicamente la base ejecutable y un catálogo de demostración
 
 La fase 003 implementa el catálogo local, sus 100 productos simulados, búsqueda, categorías, paginación y consulta manual por código. El precio por unidad comparable y la procedencia se exponen con las observaciones. La consulta por código siempre incluye primero el catálogo local.
 
-La fase 004 implementa consulta externa por código y el scoring económico, ambiental y social. La búsqueda textual sigue en SQLite. Pesos, tolerancia y umbral del 70 % son decisiones del proyecto. La mochila y el cálculo de ahorro se entregan en 005. El ranking independiente de sustituciones sigue planificado.
+La fase 004 implementa consulta externa por código y el scoring económico, ambiental y social. La búsqueda textual sigue en SQLite. Pesos, tolerancia y umbral del 70 % son decisiones del proyecto. La mochila y el cálculo de ahorro se entregan en 005. La fase 006 entrega el ranking independiente de sustituciones.
 
 La fase 005 entrega generación de listas mediante mochila exacta, comparación de gasto y diferencias en puntos ambientales y sociales. La separación de omisiones, el objetivo lexicográfico, los límites de cómputo y las reglas de comparabilidad son decisiones del proyecto.
+
+La fase 006 completa el tercer algoritmo elegido. La ficha usa el catálogo local, compara una necesidad por vez y permite trasladar la selección a la lista mediante una acción explícita. La demostración no verifica restricciones alimentarias. El rediseño definitivo permanece pendiente.

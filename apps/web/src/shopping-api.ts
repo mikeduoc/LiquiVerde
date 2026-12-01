@@ -4,7 +4,7 @@ export interface Need {
 }
 export interface ShoppingRequest { budget: number; weights: Weights; needs: Need[] }
 interface Evidence { value: number; source: string; classification: string; method: string }
-interface Purchase {
+export interface Purchase {
   productId: string; name: string; packages: number; packageQuantity: number; packageUnit: string;
   requested: number; acquired: number; excess: number; unit: string; packagePrice: number; unitPrice: number; cost: number;
   price: { source: string; observedOn: string; classification: string; currency: string; market: string };
@@ -39,12 +39,12 @@ const text = (value: unknown): value is string => typeof value === 'string' && v
 const texts = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
 const units = ['g','kg','ml','L','unidad'];
 const unit = (value: unknown) => text(value) && units.includes(value);
-const weights = (v: unknown): v is Weights => record(v) && fraction(v.economic) && fraction(v.environmental) && fraction(v.social);
+export const weights = (v: unknown): v is Weights => record(v) && fraction(v.economic) && fraction(v.environmental) && fraction(v.social);
 
 function evidence(v: unknown): v is Evidence | null {
   return v === null || (record(v) && fraction(v.value) && text(v.source) && text(v.classification) && text(v.method));
 }
-function purchase(v: unknown): v is Purchase | null {
+export function purchase(v: unknown): v is Purchase | null {
   return v === null || (record(v) && text(v.productId) && text(v.name) && unit(v.unit) && unit(v.packageUnit) &&
     integer(v.packages) && v.packages > 0 && nonnegative(v.packageQuantity) && v.packageQuantity > 0 &&
     nonnegative(v.requested) && nonnegative(v.acquired) && nonnegative(v.excess) &&

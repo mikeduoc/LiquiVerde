@@ -192,6 +192,49 @@ describe('catálogo ampliado', () => {
     await get('products/barcode/invalid').expect(400);
   });
 
+  test('ranking calcula todos los candidatos antes del límite y conserva el catálogo', async () => {
+    const path = 'products/demo-01/substitutes?quantity=1&unit=kg';
+    const full = (await get(path).expect(200)).body;
+    const one = (await get(path+'&limit=1').expect(200)).body;
+    expect(full.evaluated).toBe(9);
+    expect(full.recommended.length + full.insufficient.length).toBe(9);
+    expect([...full.recommended,...full.insufficient].every(row => row.candidate.productId !== 'demo-01')).toBe(true);
+    expect(one).toMatchObject({ evaluated: full.evaluated, eligibleCount:full.eligibleCount, range:full.range,
+      highlights:full.highlights, recommended:full.recommended.slice(0,1),insufficient:[] });
+    expect((await get('products').expect(200)).body.total).toBe(100);
+  });
+  test('contrato del ranking valida producto, unidad, cantidad, pesos y límite',async () => {
+    await get('products/no-existe/substitutes').expect(404);
+    for (const query of ['quantity=1','quantity=0&unit=kg','quantity=1&unit=L','quantity=0.0000001&unit=kg',
+      'limit=0','limit=51','economic=1','economic=1&environmental=1&social=0','q=arroz','quantity=1&quantity=2&unit=kg'])
+      await get('products/demo-01/substitutes?'+query).expect(400);
+    const result=await get('products/demo-01/substitutes?quantity=500&unit=g&economic=0.8&environmental=0.15&social=0.05').expect(200);
+    expect(result.body.requested).toEqual({quantity:500,unit:'g'});
+    expect(result.body.weights).toEqual({economic:.8,environmental:.15,social:.05});
+  });
+  test('sin alternativas o sin precio original devuelve vacío y una causa',async () => {
+    const database = app.get(Database);
+    const base={name:'Prueba',category:'otros',group:'ranking-prueba',quantity:1,unit:'kg',source:'Prueba',classification:'simulado'};
+    await database.product.create({data:{...base,id:'rank-no-price'}});
+    const missing=(await get('products/rank-no-price/substitutes').expect(200)).body;
+    expect(missing).toMatchObject({reason:'missing-reference',original:null,recommended:[],insufficient:[]});
+    await database.product.create({data:{...base,id:'rank-priced',prices:{create:[{
+      id:'rank-price',clp:100,source:'Prueba',observedOn:'2026-11-30',classification:'simulado'
+    }]}}});
+    const alone=(await get('products/rank-priced/substitutes').expect(200)).body;
+    expect(alone).toMatchObject({reason:'no-compatible',evaluated:0,recommended:[],insufficient:[]});
+  });
+  test('Open Food Facts sin identificador local ni precio queda fuera del ranking',async () => {
+    const lookup=jest.spyOn(app.get(OpenFoodFacts),'lookup').mockResolvedValue({
+      code:'3274080005003',attributes:{greenScore:72}
+    });
+    try {
+      expect((await get('products/barcode/3274080005003/analysis').expect(200)).body).toMatchObject({origin:'open-food-facts'});
+      await get('products/3274080005003/substitutes').expect(404);
+      expect(lookup).toHaveBeenCalledTimes(1);
+    } finally {lookup.mockRestore();}
+  });
+
   const line = { productId:'demo-01',quantity:1,unit:'kg',required:true,allowAlternatives:true };
   const post = body => request(app.getHttpServer()).post('/api/shopping-lists/optimize').send(body);
   test('optimiza con Prisma y SQLite sin depender de Open Food Facts',async () => {
