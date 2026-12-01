@@ -109,3 +109,7 @@ node apps/web/test/browser.cjs
 ```
 
 Consulta [decisiones de interfaz y capturas](docs/UI_UX.md).
+
+## Estado de integración
+
+La [matriz y el informe de integración](docs/INTEGRATION_REPORT.md) reúnen requisitos oficiales, regresiones, seguridad y prioridades de entrega. Para ejecutar el flujo de navegador sin regenerar capturas, usa `$env:LIQUIVERDE_SKIP_SCREENSHOTS='1'` antes del comando de Edge. La instalación inicial requiere acceso al registro npm. Las pruebas de las funciones existentes usan SQLite local y respuestas externas simuladas.

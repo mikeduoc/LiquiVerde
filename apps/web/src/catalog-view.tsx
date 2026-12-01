@@ -55,7 +55,9 @@ export function CatalogView({ active, options, categoryFailed, drafts, add }: {
     if (filters.q) query.set('q', filters.q);
     if (filters.category) query.set('category', filters.category);
     products(controller.signal, query).then(result => {
-      if (!controller.signal.aborted) setPage(result);
+      if (controller.signal.aborted) return;
+      setFailed(false);
+      setPage(result);
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [active, filters]);

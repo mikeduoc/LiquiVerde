@@ -107,18 +107,23 @@ const impact = { type: 'object' as const, properties: {
   originalPoints: nullable, optimizedPoints: nullable, differencePoints: nullable,
   originalCoverage: num, optimizedCoverage: num, pairedCoverage: num
 } };
-const result = { type: 'object' as const, properties: {
-  status: { ...str, enum: ['feasible','infeasible'] }, budget: int, weights, classification: str, methodology: str,
+const commonResult = { budget: int, weights, classification: str, methodology: str,
   lines: { type: 'array' as const, items: { type: 'object' as const, properties: {
     ...itemFields, name: str, original: purchaseSchema, selected: purchaseSchema
-  } } }, originalCost: nullable, minimumBudget: nullable, missing: strings, covered: strings, omitted: strings,
+  } } }, originalCost: nullable, minimumBudget: nullable, explanation: str, limitations: strings
+};
+function outcome<T extends Record<string, unknown>>(properties: T) {
+  return { type: 'object' as const, properties, required: Object.keys(properties) };
+}
+const feasible = outcome({ ...commonResult, status: { ...str, enum: ['feasible'] }, covered: strings, omitted: strings,
   optimizedCost: int, remainingBudget: int, comparableOriginalCost: nullable, saving: nullable, savingPercent: nullable,
   omittedOriginalCost: nullable, optionalPriority: int, objective: weights, utility: num,
   impact: { type: 'object' as const, properties: { environmental: impact, social: impact } },
   evidenceCoverage: { type: 'object' as const, properties: { environmental: num, social: num } },
-  diagnostics: { type: 'object' as const, properties: { transitions: int, peakStates: int, retained: int } },
-  explanation: str, limitations: strings
-} };
+  diagnostics: { type: 'object' as const, properties: { transitions: int, peakStates: int, retained: int } }
+});
+const infeasible = outcome({ ...commonResult, status: { ...str, enum: ['infeasible'] }, missing: strings });
+const result = { oneOf: [feasible, infeasible] };
 
 @Controller('shopping-lists')
 class ShoppingController {

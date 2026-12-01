@@ -3,9 +3,9 @@ import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, Ap
 import { include } from './catalog';
 import { Database, DatabaseModule } from './database';
 import { weightsFrom } from './query-weights';
-import { maximumDemandTicks, purchase, quantityTicks } from './shopping-model';
+import { compatibleAlternative, maximumDemandTicks, purchase, quantityTicks } from './shopping-model';
 import { purchaseSchema } from './shopping';
-import { methodology, compatibleProduct, rankSubstitutes, threshold } from './substitution-ranking';
+import { methodology, rankSubstitutes, threshold } from './substitution-ranking';
 
 function parse(query: Record<string, unknown>) {
   const { quantity, unit, limit, ...weights } = query;
@@ -53,7 +53,7 @@ class SubstitutionService {
       original, requested: { quantity, unit }, weights: query.weights, limit: query.limit, threshold, methodology, limitations };
     if (!original) return { ...common, reason: 'missing-reference', evaluated: 0, eligibleCount: 0,
       baselineScore: null, range: null, recommended: [], insufficient: [], highlights: noHighlights, hasImprovement: false };
-    const purchases = peers.filter(peer => compatibleProduct(product, peer))
+    const purchases = peers.filter(peer => compatibleAlternative(product, peer))
       .map(peer => purchase(peer, demand)).filter(option => option !== null);
     const { ordered, baselineScore, range, highlights } = rankSubstitutes(original, purchases, query.weights);
     const visible = ordered.slice(0, query.limit);

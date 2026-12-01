@@ -111,6 +111,7 @@ async function run() {
   const go = async (hash, text) => { await invoke(h=>{location.hash=h},hash); await has(text); };
   const viewport = (width,height) => cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
   async function capture(name) {
+    if (process.env.LIQUIVERDE_SKIP_SCREENSHOTS === '1') return;
     await wait(100);
     await invoke(()=>window.scrollTo(0,0));
     const {data} = await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
@@ -134,7 +135,8 @@ async function run() {
   }
 
   try {
-    mkdirSync(output,{recursive:true});
+    const captureEnabled = process.env.LIQUIVERDE_SKIP_SCREENSHOTS !== '1';
+    if (captureEnabled) mkdirSync(output,{recursive:true});
     await viewport(1366,768);
     await go('#/','Cada compra');
     await has('100');
@@ -165,6 +167,20 @@ async function run() {
     console.log('Contraste de cinco combinaciones:',contrast.map(value=>value.toFixed(2)).join(', '));
     await capture('inicio-escritorio');
 
+
+    await invoke(() => {
+      const realFetch = window.fetch;
+      window.fetch = (input, options) => {
+        if (String(input).startsWith('/api/products?page=')) {
+          window.fetch = realFetch;
+          return Promise.resolve(new Response(JSON.stringify({items:null}),{headers:{'Content-Type':'application/json'}}));
+        }
+        return realFetch(input, options);
+      };
+    });
+    await click('.site-nav a[href="#/catalogo"]');
+    await has('No se pudo cargar el catálogo');
+    await go('#/','Cada compra');
     await click('.site-nav a[href="#/catalogo"]');
     await has('100 productos encontrados');
     assert.ok(await exists('.product-card'));
@@ -172,7 +188,38 @@ async function run() {
     await button('.pagination','Siguiente');
     await has('Página 2 de 5');
     await set('.catalog-controls select','arroz');
+
     await has('10 productos encontrados');
+    await set('.catalog-controls label:nth-of-type(3) select','name-desc');
+    const list = (await (await fetch(base+'/api/products?category=arroz&sort=name-desc')).json()).items;
+    await until(() => invoke(first => document.querySelector('.product-card h2 a')?.getAttribute('href') === '#/producto/'+first,
+      list[0].id), 'orden de catálogo por ID');
+    await invoke(() => {
+      const realFetch = window.fetch;
+      window.fetch = (input, options) => {
+        if (String(input).includes('q=peticion-tardia')) {
+          window.fetch = realFetch;
+          return new Promise(resolve => {
+            window.resolveOldCatalog = () => resolve(new Response(JSON.stringify({items:null}),{
+              headers:{'Content-Type':'application/json'}
+            }));
+          });
+        }
+        return realFetch(input, options);
+      };
+    });
+    await set('.catalog-controls input','peticion-tardia');
+    await button('.catalog-controls','Buscar');
+    await until(() => invoke(()=>!!window.resolveOldCatalog),'solicitud anterior pendiente');
+    await set('.catalog-controls input','Valle');
+    await button('.catalog-controls','Buscar');
+    const brands = (await (await fetch(base+'/api/products?category=arroz&q=Valle&sort=name-desc')).json()).items;
+    assert.ok(brands.length > 0);
+    await until(() => invoke(ids => JSON.stringify([...document.querySelectorAll('.product-card h2 a')].map(a=>a.hash)) === JSON.stringify(ids),
+      brands.map(product=>'#/producto/'+product.id)), 'búsqueda por marca');
+    await invoke(()=>window.resolveOldCatalog());
+    await wait(80);
+    assert.equal(await exists('.notice-error'), false, 'la respuesta obsoleta no debe sustituir el éxito');
     await set('.catalog-controls input','producto-inexistente');
     await button('.catalog-controls','Buscar');
     await has('Sin resultados');
@@ -185,6 +232,12 @@ async function run() {
     await go('#/producto/demo-01','Análisis de sostenibilidad');
     await has('Cobertura de evidencia');
     await has('Datos simulados');
+
+    const analysis = (await (await fetch(base+'/api/products/demo-01/analysis')).json()).analysis;
+    assert.deepEqual(await invoke(()=>[...document.querySelectorAll('.analysis-summary strong')].map(el=>el.textContent)),[
+      new Intl.NumberFormat('es-CL',{maximumFractionDigits:3}).format(analysis.score)+' / 100',
+      new Intl.NumberFormat('es-CL',{style:'percent',maximumFractionDigits:1}).format(analysis.coverage)
+    ]);
     await capture('ficha-escritorio');
     await go('#/catalogo','5 productos encontrados');
     await go('#/producto/demo-01','Análisis de sostenibilidad');
@@ -210,11 +263,24 @@ async function run() {
     await capture('lista-escritorio');
     await button('.shopping-settings','Optimizar lista');
     await has('Resultado de la optimización');
+
     await has('Presupuesto restante');
+    const shopping = await fetch(base+'/api/shopping-lists/optimize',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({budget:5000,
+        needs:[{productId:'demo-01',quantity:1.1,unit:'kg',required:true,priority:1,allowAlternatives:true}]})
+    }).then(r=>r.json());
+    const clp = new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP'});
+    assert.deepEqual(await invoke(()=>[...document.querySelectorAll('.result-metrics dd')].map(el=>el.textContent)),
+      [shopping.budget,shopping.originalCost,shopping.optimizedCost,shopping.remainingBudget].map(value=>clp.format(value)));
+    assert.ok((await invoke(()=>document.querySelector('.result-note').innerText)).includes(clp.format(Math.abs(shopping.saving))));
+    const displayedImpact = await invoke(()=>[...document.querySelectorAll('.impact-grid article')].map(el=>el.innerText));
+    const pointFormat = new Intl.NumberFormat('es-CL',{maximumFractionDigits:6});
+    for (const [i,value] of Object.values(shopping.impact).entries())
+      assert.ok(displayedImpact[i].includes((value.differencePoints>0?'+':'')+pointFormat.format(value.differencePoints)+' puntos'));
     await invoke(()=>document.querySelector('.shopping-result').scrollIntoView());
     await wait(100);
     const resultShot = await cdp.send('Page.captureScreenshot',{format:'png'});
-    writeFileSync(join(output,'resultado-escritorio.png'),Buffer.from(resultShot.data,'base64'));
+    if (captureEnabled) writeFileSync(join(output,'resultado-escritorio.png'),Buffer.from(resultShot.data,'base64'));
     await set('.shopping-settings > label input','0');
     await button('.shopping-settings','Optimizar lista');
     await has('Lista inviable');
@@ -251,16 +317,48 @@ async function run() {
     await invoke(()=>document.querySelector('.substitution-panel').scrollIntoView());
     await wait(100);
     const sub = await cdp.send('Page.captureScreenshot',{format:'png'});
-    writeFileSync(join(output,'sustituciones-escritorio.png'),Buffer.from(sub.data,'base64'));
+    if (captureEnabled) writeFileSync(join(output,'sustituciones-escritorio.png'),Buffer.from(sub.data,'base64'));
     await button('.substitution-panel','Reemplazar en la lista por ');
     await has('quedó en la lista de compras');
     await go('#/lista','Lista inviable');
     assert.equal(await invoke(()=>document.querySelector('.shopping-item input[type=number]').value),'1.1');
+
+    await button('.shopping-item','Quitar producto');
+    await has('Tu lista está vacía');
+    await go('#/producto/no-existe','Producto o código inexistente');
+    await go('#/ruta-inexistente','Cada compra');
+    await go('#/producto/demo-05','Análisis de sostenibilidad');
+    await button('.product-detail','Agregar');
+    await go('#/producto/demo-01','Análisis de sostenibilidad');
+    await button('.product-detail','Agregar');
+    await go('#/lista','Productos seleccionados');
+    await click('.shopping-item input[type=checkbox]');
+    await set('.shopping-item input[min="1"]','5');
+    await set('.shopping-settings > label input','1500');
+    await button('.shopping-settings','Optimizar lista');
+    await has('Opcional omitida');
+    await has('Gasto evitado por omitir necesidades');
+
+    await button('.shopping-item','Quitar producto');
+    await button('.shopping-item','Quitar producto');
+    await has('Tu lista está vacía');
+    await go('#/producto/demo-03','Análisis de sostenibilidad');
+    await button('.product-detail','Agregar');
+    await go('#/lista','Productos seleccionados');
+    await set('.shopping-settings > label input','500000');
+    await set('.shopping-settings .preference-fields label:nth-child(1) input','0');
+    await set('.shopping-settings .preference-fields label:nth-child(2) input','100');
+    await set('.shopping-settings .preference-fields label:nth-child(3) input','0');
+    await button('.shopping-settings','Optimizar lista');
+    await has('Aumento de costo simulado');
+    await has('$120');
     await button('.shopping-item','Quitar producto');
     await has('Tu lista está vacía');
     await go('#/producto/demo-01','Alternativas para Arroz largo');
     await button('.product-detail','Agregar');
+
     await go('#/lista','Productos seleccionados');
+    await set('.shopping-settings select','Equilibrado');
     await set('.shopping-settings > label input','5000');
     await button('.shopping-settings','Optimizar lista');
     await has('Resultado de la optimización');
@@ -283,7 +381,7 @@ async function run() {
     await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     assert.equal(await invoke(()=>{const el=document.createElement('span');el.className='spinner';document.body.append(el);
       const name=getComputedStyle(el).animationName;el.remove();return name;}),'none');
-    console.log('Flujo, teclado, estados HTTP, movimiento reducido y 30 verificaciones responsive completados.');
+    console.log('Flujo, concordancia con HTTP, recuperación, descarte obsoleto, teclado y 30 verificaciones responsive completados.');
   } finally {
     cdp.close();
     const info=await (await fetch(debug+'/json/version')).json();

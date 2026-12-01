@@ -14,3 +14,5 @@ La fase 005 entrega generación de listas mediante mochila exacta, comparación 
 La fase 006 completa el tercer algoritmo elegido. La ficha usa el catálogo local, compara una necesidad por vez y permite trasladar la selección a la lista mediante una acción explícita. La demostración no verifica restricciones alimentarias. La fase 007 entrega el rediseño de las vistas existentes.
 
 La fase 007 organiza Inicio, Catálogo, Consulta por código, Ficha y Mi lista de compras. Los tres algoritmos están disponibles desde las vistas de ficha y lista. Las decisiones sobre navegación, presentación y accesibilidad se documentan en UI_UX.md.
+
+La [matriz de integración](INTEGRATION_REPORT.md#matriz-de-cumplimiento) vincula páginas oficiales con endpoints, pruebas y entregables pendientes. El historial, la persistencia y el alojamiento se planifican por separado.

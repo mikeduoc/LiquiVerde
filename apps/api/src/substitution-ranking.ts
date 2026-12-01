@@ -1,16 +1,9 @@
-import { searchKey } from './catalog-data';
-import type { Product } from './catalog';
-import { comparableEvidence, samePriceScenario, sameProductScenario, type Evidence, type Purchase } from './shopping-model';
+import { comparableEvidence, samePriceScenario, type Evidence, type Purchase } from './shopping-model';
 import { dimensions, validWeights, type Weights } from './scoring';
 
 export const methodology = 'liquiverde-substitution-v1';
 export const threshold = 0.7;
 
-export function compatibleProduct(original: Product, candidate: Product) {
-  if (original.id === candidate.id || !sameProductScenario(original, candidate)) return false;
-  const lactoseFree = (item: Product) => /\b(sin lactosa|deslactosad[ao]s?)\b/.test(searchKey(item.name + ' ' + (item.description ?? '')));
-  return original.category !== 'leche' || lactoseFree(original) === lactoseFree(candidate);
-}
 
 function compareEvidence(original: Evidence | null, candidate: Evidence | null) {
   if (!original || !candidate || !comparableEvidence(original, candidate)) return null;

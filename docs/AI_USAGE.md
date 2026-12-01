@@ -12,3 +12,5 @@ En 005 Codex implementó el optimizador exacto de elección múltiple, la API, l
 En 006 Codex implementó y documentó el ranking matemático de sustitución y su integración con la ficha y la lista. Añadió pruebas de comparabilidad, ranking, API, validación web y selección explícita. Ejecutó las suites, verificó los 300 escenarios exhaustivos de regresión de la mochila y probó el flujo en Edge.
 
 En 007 Codex auditó la interfaz existente y refactorizó la navegación y las vistas de catálogo, ficha, consulta, lista, optimización y sustitución. Añadió comprobaciones de navegación y preferencias y un flujo automatizado en Edge. ImageGen generó la fotografía editorial de portada, cuya intención y ruta constan en UI_UX.md. Las capturas proceden de la interfaz ejecutada.
+
+En 008 Codex revisó los requisitos oficiales y coordinó la instalación aislada y las comprobaciones HTTP, SQLite, navegador y rendimiento. Reprodujo y corrigió el error persistente del catálogo y compartió el filtro de compatibilidad previamente usado en el ranking. También actualizó Swagger y registró los resultados, las alertas npm y la propuesta de fases restantes.

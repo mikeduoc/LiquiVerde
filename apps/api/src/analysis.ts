@@ -141,11 +141,11 @@ const schema = { type: 'object' as const, required: ['origin', 'classification',
 @ApiQuery({ name: 'social', required: false, type: Number, example: 0.15 })
 @ApiBadRequestResponse({ description: 'Código, identificador o pesos inválidos.' })
 @ApiNotFoundResponse({ description: 'Producto o código inexistente.' })
-@ApiOkResponse({ schema })
 class AnalysisController {
   constructor(private readonly service: AnalysisService) {}
 
   @Get('barcode/:code/analysis')
+  @ApiOkResponse({ schema })
   @ApiParam({ name: 'code', example: 'TEST-001' })
   @ApiResponse({ status: 429, description: 'Límite temporal de consultas.' })
   @ApiResponse({ status: 503, description: 'Proveedor temporalmente indisponible.' })
@@ -154,6 +154,7 @@ class AnalysisController {
   }
 
   @Get(':id/analysis')
+  @ApiOkResponse({ schema })
   @ApiParam({ name: 'id', example: 'demo-01' })
   detail(@Param('id') id: string, @Query() query: Record<string, unknown>) {
     return this.service.byId(id, weightsFrom(query));

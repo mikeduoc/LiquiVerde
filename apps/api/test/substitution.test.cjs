@@ -1,5 +1,5 @@
-const { compatibleProduct, rankSubstitutes } = require('../dist/substitution-ranking');
-const { purchase, quantityTicks } = require('../dist/shopping-model');
+const { rankSubstitutes } = require('../dist/substitution-ranking');
+const { compatibleAlternative: compatibleProduct, prepareGroup, purchase, quantityTicks } = require('../dist/shopping-model');
 const balanced = {economic:.5,environmental:.35,social:.15};
 const economical = {economic:.8,environmental:.15,social:.05};
 const sustainable = {economic:.2,environmental:.6,social:.2};
@@ -93,4 +93,14 @@ test('desempata por cobertura dentro del mismo costo con ambas opciones elegible
 });
 test('sin precio original no puede formarse una referencia',() => {
   expect(quote(product('a',null))).toBeNull();
+});
+
+test('una declaración explícita de lactosa excluye el mismo candidato del ranking y de la mochila', () => {
+  const original=product('original',100,{name:'Leche entera',category:'leche',group:'leche',unit:'L',quantity:1});
+  const fake=product('otra',20,{name:'Leche sin lactosa',category:'leche',group:'leche',unit:'L',quantity:1});
+  const demand=quantityTicks(1,'L');
+  const need={ productId:'original',quantity:1,unit:'L',required:true,priority:1,allowAlternatives:true };
+  expect(compatibleProduct(original,fake)).toBe(false);
+  expect(prepareGroup(need,original,[original,fake],demand).group.options.map(row=>row.purchase.productId))
+    .toEqual(['original']);
 });

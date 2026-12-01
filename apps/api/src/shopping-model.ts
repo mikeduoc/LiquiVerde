@@ -1,4 +1,4 @@
-import { normalizeQuantity } from './catalog-data';
+import { normalizeQuantity, searchKey } from './catalog-data';
 import type { Product } from './catalog';
 import { evidenceScale, limits, solve, type Group } from './knapsack';
 import type { Weights } from './scoring';
@@ -71,6 +71,12 @@ export function sameProductScenario(original: Product, candidate: Product) {
     candidate.classification === original.classification && candidate.source === original.source;
 }
 
+export function compatibleAlternative(original: Product, candidate: Product) {
+  if (original.id === candidate.id || !sameProductScenario(original, candidate)) return false;
+  const lactoseFree = (item: Product) => /\b(sin lactosa|deslactosad[ao]s?)\b/.test(searchKey(item.name + ' ' + (item.description ?? '')));
+  return original.category !== 'leche' || lactoseFree(original) === lactoseFree(candidate);
+}
+
 export function samePriceScenario(original: Purchase, candidate: Purchase) {
   return original.price.source === candidate.price.source && original.price.observedOn === candidate.price.observedOn &&
     original.price.classification === candidate.price.classification &&
@@ -88,7 +94,7 @@ export function prepareGroup(need: Need, original: Product, peers: Product[], de
   const options: Choice[] = [];
   for (const candidate of peers) {
     const isOriginal = candidate.id === original.id;
-    if (!isOriginal && (!need.allowAlternatives || !sameProductScenario(original, candidate))) continue;
+    if (!isOriginal && (!need.allowAlternatives || !compatibleAlternative(original, candidate))) continue;
     const option = isOriginal ? baseline : purchase(candidate, demand);
     if (!option) continue;
     if (baseline && !samePriceScenario(baseline, option)) continue;

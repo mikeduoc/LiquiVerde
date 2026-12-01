@@ -1,5 +1,6 @@
 const { settings, databaseDirectory } = require('../dist/config');
 const { NestFactory } = require('@nestjs/core');
+const { SwaggerModule, DocumentBuilder } = require('@nestjs/swagger');
 const { AppModule } = require('../dist/app');
 const { Database } = require('../dist/database');
 const { OpenFoodFacts, OffFailure } = require('../dist/open-food-facts');
@@ -235,6 +236,20 @@ describe('catálogo ampliado', () => {
     } finally {lookup.mockRestore();}
   });
 
+  test('OpenAPI enumera los nueve endpoints y distingue las dos respuestas de optimización', () => {
+    const paths = SwaggerModule.createDocument(app,new DocumentBuilder().setTitle('LiquiVerde').build()).paths;
+    const gets = ['health','products','categories','products/{id}','products/barcode/{code}',
+      'products/{id}/analysis','products/barcode/{code}/analysis','products/{id}/substitutes'];
+    expect(Object.keys(paths).sort()).toEqual([...gets,'shopping-lists/optimize'].map(route=>'/api/'+route).sort());
+    expect(gets.filter(route => !paths['/api/'+route].get.responses['200'].content?.['application/json']?.schema)).toEqual([]);
+    expect(paths['/api/health'].get.responses['200'].content['application/json'].schema.required).toEqual(['process']);
+    const optimize = paths['/api/shopping-lists/optimize'].post;
+    const alternatives = optimize.responses['200'].content['application/json'].schema.oneOf;
+    expect(alternatives[0].required).toEqual(expect.arrayContaining(['status','optimizedCost','impact']));
+    expect(alternatives[1].required).toEqual(expect.arrayContaining(['status','minimumBudget','missing']));
+    expect(alternatives[1].required).not.toContain('optimizedCost');
+  });
+
   const line = { productId:'demo-01',quantity:1,unit:'kg',required:true,allowAlternatives:true };
   const post = body => request(app.getHttpServer()).post('/api/shopping-lists/optimize').send(body);
   test('optimiza con Prisma y SQLite sin depender de Open Food Facts',async () => {
@@ -266,6 +281,7 @@ describe('catálogo ampliado', () => {
       {budget:1000,needs:Array.from({length:31},(_,i)=>({...line,productId:'demo-'+i}))}
     ]) await post(body).expect(400);
     await post({budget:1000,needs:[{...line,productId:'no-existe'}]}).expect(404);
+    await post({budget:1000,needs:[line],oversize:'x'.repeat(105000)}).expect(413);
   });
   test('faltan precios y exceso de alternativas tienen resultados explícitos',async () => {
     const database = app.get(Database);
