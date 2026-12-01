@@ -5,7 +5,8 @@ import type { Route } from './routes';
 const links: { view: Route['view']; label: string; href: string; icon: IconName }[] = [
   { view: 'home', label: 'Inicio', href: '#/', icon: 'leaf' },
   { view: 'catalog', label: 'Catálogo', href: '#/catalogo', icon: 'grid' },
-  { view: 'code', label: 'Consultar código', href: '#/codigo', icon: 'code' }
+  { view: 'code', label: 'Consultar código', href: '#/codigo', icon: 'code' },
+  { view: 'comparison', label: 'Comparador', href: '#/comparador', icon: 'grid' }
 ];
 
 export function Layout({ route, count, children }: { route: Route; count: number; children: ReactNode }) {
@@ -24,6 +25,7 @@ export function Layout({ route, count, children }: { route: Route; count: number
           <a className="cart-link" href="#/lista" aria-current={current === 'shopping' ? 'page' : undefined}>
             <Icon name="basket" size={19} /><span>Mi lista</span><span className="cart-count" aria-label={count + ' necesidades'}>{count}</span>
           </a>
+          <a href="#/dashboard" aria-current={current === 'dashboard' ? 'page' : undefined}><Icon name="chart" size={17} /><span>Dashboard</span></a>
         </nav>
       </div>
     </header>

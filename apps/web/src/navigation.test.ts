@@ -7,7 +7,9 @@ it.each([['', 'home'], ['#/', 'home'], ['#/catalogo', 'catalog'], ['#/codigo', '
 it('permite recargar una ficha por identificador y descarta rutas ajenas', () => {
   expect(routeFrom('#/producto/demo-01')).toEqual({view:'product',id:'demo-01'});
   expect(routeFrom('#/producto/../../otro')).toEqual({view:'home'});
-  expect(routeFrom('#/dashboard')).toEqual({view:'home'});
+  expect(routeFrom('#/dashboard/ajeno')).toEqual({view:'home'});
+  expect(routeFrom('#/comparador')).toEqual({view:'comparison'});
+  expect(routeFrom('#/dashboard')).toEqual({view:'dashboard'});
 });
 it('valida pesos en porcentaje antes de conservar sus fracciones', () => {
   expect(validPreferences(defaultPreferences)).toBe(true);

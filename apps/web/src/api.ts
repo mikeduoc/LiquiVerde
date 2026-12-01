@@ -13,7 +13,7 @@ const text = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
 const optional = (v: unknown) => v === null || text(v);
 const nonnegative = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 const count = (v: unknown): v is number => nonnegative(v) && Number.isSafeInteger(v);
-function product(v: unknown): v is Product {
+export function product(v: unknown): v is Product {
   return record(v) && text(v.id) && text(v.name) && nonnegative(v.quantity) && v.quantity > 0 &&
     text(v.unit) && text(v.source) && text(v.group) && text(v.classification) &&
     optional(v.brand) && optional(v.category) && optional(v.description) && optional(v.barcode) &&

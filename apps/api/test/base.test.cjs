@@ -281,10 +281,10 @@ describe('catálogo ampliado', () => {
     } finally {lookup.mockRestore();}
   });
 
-  test('OpenAPI enumera los nueve endpoints y distingue las dos respuestas de optimización', () => {
+  test('OpenAPI enumera las operaciones y distingue las dos respuestas de optimización', () => {
     const paths = SwaggerModule.createDocument(app,new DocumentBuilder().setTitle('LiquiVerde').build()).paths;
     const gets = ['health','products','categories','products/{id}','products/barcode/{code}',
-      'products/{id}/analysis','products/barcode/{code}/analysis','products/{id}/substitutes'];
+      'products/{id}/analysis','products/barcode/{code}/analysis','products/{id}/substitutes','comparisons/products'];
     expect(Object.keys(paths).sort()).toEqual([...gets,'shopping-lists/optimize'].map(route=>'/api/'+route).sort());
     expect(gets.filter(route => !paths['/api/'+route].get.responses['200'].content?.['application/json']?.schema)).toEqual([]);
     expect(paths['/api/health'].get.responses['200'].content['application/json'].schema.required).toEqual(['process']);
@@ -293,6 +293,34 @@ describe('catálogo ampliado', () => {
     expect(alternatives[0].required).toEqual(expect.arrayContaining(['status','optimizedCost','impact']));
     expect(alternatives[1].required).toEqual(expect.arrayContaining(['status','minimumBudget','missing']));
     expect(alternatives[1].required).not.toContain('optimizedCost');
+  });
+
+  test('compara dos formatos con cantidades enteras y destaca medidas diferentes', async () => {
+    const { body } = await get('comparisons/products?ids=demo-01,demo-arroz-1-1&quantity=900&unit=g').expect(200);
+    expect(body).toMatchObject({ equivalent:true, dimension:'kg', requested:.9, pricesComparable:true,
+      highlights:{package:['demo-arroz-1-1'],unit:['demo-01'],cost:['demo-01'],environmental:[],social:['demo-01','demo-arroz-1-1']} });
+    expect(body.items.map(row => row.purchase)).toEqual([
+      expect.objectContaining({productId:'demo-01',packages:1,cost:1490,acquired:1,excess:.1}),
+      expect.objectContaining({productId:'demo-arroz-1-1',packages:4,cost:1720,acquired:1,excess:.1,environmentalEvidence:null})
+    ]);
+  });
+
+  test('acepta cuatro productos y describe unidades y grupos incompatibles sin destacados', async () => {
+    const { body } = await get('comparisons/products?ids=demo-01,demo-05,demo-02,demo-03').expect(200);
+    expect(body).toMatchObject({equivalent:false,dimension:null,pricesComparable:false,requested:null});
+    expect(body.items.map(row => row.purchase.unit)).toEqual(['kg','L','kg','kg']);
+    expect(Object.values(body.highlights).flat()).toEqual([]);
+    const sameUnit = await get('comparisons/products?ids=demo-01,demo-03').expect(200);
+    expect(sameUnit.body.equivalent).toBe(false);
+  });
+
+  test.each(['ids=demo-01','ids=demo-01,demo-01','ids=demo-01,demo-02,demo-03,demo-04,demo-05',
+    'ids=demo-01,demo-02&unit=kg','ids=demo-01,demo-02&quantity=1&unit=L',
+    'ids=demo-01,demo-02&quantity=1001&unit=kg','ids=demo-01,demo-02&quantity=0.0000001&unit=kg'])
+  ('rechaza una comparación inválida %s', async query => { await get('comparisons/products?' + query).expect(400); });
+
+  test('el comparador solo consulta productos locales existentes', async () => {
+    await get('comparisons/products?ids=demo-01,3274080005003').expect(404);
   });
 
   const line = { productId:'demo-01',quantity:1,unit:'kg',required:true,allowAlternatives:true };

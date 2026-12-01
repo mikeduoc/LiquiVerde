@@ -82,10 +82,7 @@ async function localServers() {
   return base;
 }
 
-async function run() {
-  const containerBase = process.env.LIQUIVERDE_TEST_BASE_URL;
-  const base = containerBase ?? await localServers();
-  await until(async()=> (await fetch(base+'/api/health')).ok, 'API y frontend');
+async function openEdge(base) {
   const edgePath = process.env.LIQUIVERDE_EDGE ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
   const edge = launch(edgePath,['--headless','--disable-gpu','--no-first-run','--no-default-browser-check',
     '--remote-debugging-port=0','--user-data-dir='+profile,base]);
@@ -93,6 +90,22 @@ async function run() {
   const debug = 'http://127.0.0.1:' + debugPort;
   const page = await until(async () => (await (await fetch(debug+'/json')).json()).find(row=>row.type==='page'&&row.url.startsWith(base)), 'página Edge');
   const cdp = await connection(page.webSocketDebuggerUrl);
+  return { cdp, async close() {
+    cdp.close();
+    const info=await (await fetch(debug+'/json/version')).json();
+    const browser=await connection(info.webSocketDebuggerUrl);
+    await browser.send('Browser.close').catch(()=>{});
+    if(edge.exitCode===null) await Promise.race([once(edge,'exit'),wait(3000)]);
+    browser.close();
+  } };
+}
+
+async function run() {
+  const containerBase = process.env.LIQUIVERDE_TEST_BASE_URL;
+  const base = containerBase ?? await localServers();
+  await until(async()=> (await fetch(base+'/api/health')).ok, 'API y frontend');
+  const browser = await openEdge(base);
+  const { cdp } = browser;
   await cdp.send('Page.enable');
   const invoke = async (fn,...args) => {
     const expression = '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')';
@@ -116,10 +129,12 @@ async function run() {
   },selector,value);
   const go = async (hash, text) => { await invoke(h=>{location.hash=h},hash); await has(text); };
   const viewport = (width,height) => cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-  async function capture(name) {
-    if (containerBase || process.env.LIQUIVERDE_SKIP_SCREENSHOTS === '1') return;
+  async function capture(name, anchor) {
+    const newCapture = name.startsWith('010-');
+    if (newCapture ? process.env.LIQUIVERDE_CAPTURE_010 !== '1' :
+      containerBase || process.env.LIQUIVERDE_SKIP_SCREENSHOTS === '1') return;
     await wait(100);
-    await invoke(()=>window.scrollTo(0,0));
+    await invoke(selector => selector ? document.querySelector(selector).scrollIntoView() : window.scrollTo(0,0),anchor ?? '');
     const {data} = await cdp.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
     writeFileSync(join(output,name+'.png'),Buffer.from(data,'base64'));
   }
@@ -328,7 +343,7 @@ async function run() {
     if (captureEnabled) writeFileSync(join(output,'sustituciones-escritorio.png'),Buffer.from(sub.data,'base64'));
     await button('.substitution-panel','Reemplazar en la lista por ');
     await has('quedó en la lista de compras');
-    await go('#/lista','Lista inviable');
+    await go('#/lista','Resultado desactualizado');
     assert.equal(await invoke(()=>document.querySelector('.shopping-item input[type=number]').value),'1.1');
 
     await button('.shopping-item','Quitar producto');
@@ -360,6 +375,8 @@ async function run() {
     await button('.shopping-settings','Optimizar lista');
     await has('Aumento de costo simulado');
     await has('$120');
+    await button('.last-result','Guardar optimización');
+    await has('Optimización guardada');
     await button('.shopping-item','Quitar producto');
     await has('Tu lista está vacía');
     await go('#/producto/demo-01','Alternativas para Arroz largo');
@@ -370,34 +387,153 @@ async function run() {
     await set('.shopping-settings > label input','5000');
     await button('.shopping-settings','Optimizar lista');
     await has('Resultado de la optimización');
+    await button('.last-result','Guardar optimización');
+    await has('Optimización guardada');
+    assert.equal(await invoke(()=>document.querySelector('.last-result button').disabled),true);
 
+    await go('#/catalogo','100 productos encontrados');
+    await set('.catalog-controls input','Arroz largo');
+    await button('.catalog-controls','Buscar');
+    await until(()=>invoke(()=>!!document.querySelector('.product-card a[href="#/producto/demo-01"]')),'arroz en catálogo');
+    await invoke(()=>document.querySelector('.product-card a[href="#/producto/demo-01"]').closest('article')
+      .querySelector('button[aria-label^="Comparar"]').click());
+    await has('Producto agregado a la comparación');
+    await go('#/producto/demo-arroz-1-1','Análisis de sostenibilidad');
+    await button('.product-detail','Comparar');
+    await go('#/producto/demo-01','Alternativas para Arroz largo');
+    await button('.substitution-panel','Buscar alternativas');
+    await has('Alternativas con cobertura suficiente');
+    await invoke(()=>document.querySelector('.substitute-card button[aria-label^="Comparar"]').click());
+    await go('#/comparador','Costo efectivo');
+    await has('3 de 4 productos');
+    await invoke(()=>document.querySelectorAll('.compare-selection li button')[2].click());
+    await has('2 de 4 productos');
+    await has('Costo efectivo');
+    await set('.compare-demand input','900');
+    await set('.compare-demand select','g');
+    await button('.compare-demand','Calcular costos');
+    await has('$1.720');
+    await has('Desconocido');
+    assert.deepEqual(await invoke(()=>[...document.querySelectorAll('.compare-table tr')].find(row=>row.cells[0].innerText==='Costo efectivo')
+      .innerText.match(/\$[0-9.]+/g)),['$1.490','$1.720']);
+    await invoke(()=>document.querySelector('.compare-table-scroll').focus());
+    assert.notEqual(await invoke(()=>getComputedStyle(document.activeElement).outlineWidth),'0px');
+    await go('#/producto/demo-05','Análisis de sostenibilidad');
+    await button('.product-detail','Comparar');
+    await go('#/comparador','unidades o usos incompatibles');
+    await click('.compare-table button[aria-label="Agregar Leche entera"]');
+    await has('se agregó a tu lista');
+    await click('.compare-selection li button[aria-label="Quitar de comparación Leche entera"]');
+    await go('#/lista','Leche entera');
+    await click('.shopping-item button[aria-label="Quitar Leche entera"]');
+    await go('#/comparador','Costo efectivo');
+    await invoke(()=>document.querySelector('a[href="#/dashboard"]').focus());
+    await cdp.send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await cdp.send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    await has('Historial de optimizaciones');
+    assert.equal(await invoke(()=>document.querySelectorAll('.history-list > li').length),2);
+    await has('1 con aumento de costo');
+    await cdp.send('Page.reload');
+    await has('Historial de optimizaciones');
+    assert.equal(await invoke(()=>document.querySelectorAll('.history-list > li').length),2);
+    await go('#/lista','Productos seleccionados');
+    assert.equal(await invoke(()=>document.querySelector('.shopping-settings > label input').value),'5000');
+    await button('.shopping-settings','Optimizar lista');
+    await has('Resultado de la optimización');
+    await set('.shopping-settings > label input','5001');
+    await has('Resultado desactualizado');
+    assert.equal(await invoke(()=>!!document.querySelector('.last-result button')),false);
+    await set('.shopping-settings > label input','5000');
+    await go('#/comparador','2 de 4 productos');
+    await has('Costo efectivo');
+    await invoke(()=>{
+      const realFetch = window.fetch;
+      window.fetch = (input, options) => {
+        if (!String(input).startsWith('/api/comparisons/')) return realFetch(input, options);
+        window.fetch = realFetch;
+        return new Promise(resolve=>setTimeout(()=>resolve(new Response(null,{status:500})),250));
+      };
+    });
+    await go('#/dashboard','Dashboard');
+    await go('#/comparador','Cargando selección');
+    await has('No se pudo consultar el comparador');
+    await button('.notice-error','Reintentar');
+    await has('Costo efectivo');
+    await go('#/catalogo','Catálogo');
+    await set('.catalog-controls input','');
+    await button('.catalog-controls','Buscar');
+    await has('100 productos encontrados');
     for (const [width,height] of dimensions) {
       await viewport(width,height);
       for (const [route, heading] of [['#/','Cada compra'],['#/catalogo','Catálogo'],['#/codigo','Consultar por código'],
-        ['#/producto/demo-01','Arroz largo'],['#/lista','Mi lista de compras']]) {
+        ['#/producto/demo-01','Arroz largo'],['#/lista','Mi lista de compras'],['#/comparador','Comparador'],['#/dashboard','Dashboard']]) {
         await go(route,heading);
         await until(() => invoke(text => [...document.querySelectorAll('main h1')]
           .some(node=>node.getClientRects().length && node.innerText.includes(text)),heading),heading);
         if (route === '#/catalogo') await has('100 productos encontrados');
         if (route === '#/lista') await has('Resultado de la optimización');
+        if (route === '#/comparador') await has('Costo efectivo');
+        if (route === '#/dashboard') await has('Historial de optimizaciones');
         await checkLayout(route,width,height);
         if(width===390 && route==='#/') await capture('inicio-movil');
         if(width===390 && route==='#/catalogo') await capture('catalogo-movil');
         if(width===390 && route==='#/lista') await capture('lista-movil');
+        if (width === 1366 || width === 390) {
+          const size = width === 1366 ? 'escritorio' : 'movil';
+          if (route === '#/comparador') await capture('010-comparador-'+size, '.compare-table-scroll');
+          if (route === '#/dashboard') {
+            await capture('010-dashboard-'+size);
+            await capture('010-historial-'+size, '#history-title');
+          }
+          if (route === '#/lista') await capture('010-lista-persistida-'+size);
+        }
       }
     }
     await cdp.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
     assert.equal(await invoke(()=>{const el=document.createElement('span');el.className='spinner';document.body.append(el);
       const name=getComputedStyle(el).animationName;el.remove();return name;}),'none');
-    console.log('Flujo, concordancia con HTTP, recuperación, descarte obsoleto, teclado y 30 verificaciones responsive completados.');
+    await go('#/dashboard','Historial de optimizaciones');
+    await click('.history-list li details summary');
+    await has('Preferencias ·');
+    const restore = button('.history-list','Recuperar lista');
+    await until(async()=>{ await cdp.send('Page.handleJavaScriptDialog',{accept:true}); return true; },'confirmación de recuperación');
+    await restore;
+    await has('Mi lista de compras');
+    assert.equal(await invoke(()=>document.querySelector('.shopping-settings > label input').value),'5000');
+    await go('#/dashboard','Historial de optimizaciones');
+    await button('.history-list','Eliminar registro');
+    assert.equal(await invoke(()=>document.querySelectorAll('.history-list > li').length),1);
+    const clean = button('main','Limpiar historial');
+    await until(async()=>{ await cdp.send('Page.handleJavaScriptDialog',{accept:true}); return true; },'confirmación de historial');
+    await clean;
+    await has('Tu historial está vacío');
+    await go('#/lista','Mi lista de compras');
+    const clearDraft = button('#shopping','Limpiar borrador');
+    await until(async()=>{ await cdp.send('Page.handleJavaScriptDialog',{accept:true}); return true; },'confirmación del borrador');
+    await clearDraft;
+    await has('Tu lista está vacía');
+    await cdp.send('Page.reload');
+    await has('Tu lista está vacía');
+    await go('#/producto/demo-01','Análisis de sostenibilidad');
+    await button('.product-detail','Agregar');
+    await go('#/lista','Arroz largo');
+    await set('.shopping-settings > label input','5150');
+    await set('.shopping-settings select','Sostenible');
+    console.log('Flujo, concordancia HTTP, recuperación, comparador, historial, teclado y 42 verificaciones responsive completados.');
   } finally {
-    cdp.close();
-    const info=await (await fetch(debug+'/json/version')).json();
-    const browser=await connection(info.webSocketDebuggerUrl);
-    await browser.send('Browser.close').catch(()=>{});
-    if(edge.exitCode===null) await Promise.race([once(edge,'exit'),wait(3000)]);
-    browser.close();
+    await browser.close();
   }
+  rmSync(join(profile,'DevToolsActivePort'),{force:true});
+  const reopened = await openEdge(base + '/#/lista');
+  try {
+    await until(async()=>{
+      const response = await reopened.cdp.send('Runtime.evaluate',{expression:`document.querySelector('.shopping-item legend')?.textContent === 'Arroz largo' &&
+        document.querySelector('.shopping-settings > label input')?.value === '5150' &&
+        document.querySelector('.shopping-settings select')?.value === 'Sostenible'`,returnByValue:true});
+      return response.result.value === true;
+    },'borrador conservado después de cerrar Edge');
+    console.log('Lista, presupuesto y perfil recuperados tras cerrar y reabrir Edge.');
+  } finally { await reopened.close(); }
 }
 
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{

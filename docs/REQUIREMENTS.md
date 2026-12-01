@@ -20,3 +20,7 @@ La [matriz de integración](INTEGRATION_REPORT.md#matriz-de-cumplimiento) vincul
 ## Entrega 009
 
 Docker y Docker Compose corresponden al bonus de las páginas 2 y 5. GitHub Actions es una decisión técnica que apoya la entrega reproducible y el bonus de pruebas. La ejecución con npm sigue disponible y el repositorio conserva las instrucciones locales, el dataset y el registro de IA. El alojamiento público sigue siendo un bonus pendiente. [Guía de entrega](DEPLOYMENT.md)
+
+## Entrega 010
+
+El comparador y el dashboard cubren los bonus de la página 1. Guardar listas e historial por navegador es una decisión del proyecto. Las reglas, los límites y el vínculo con los resultados de optimización están en [Planificación local](PLANNING.md).

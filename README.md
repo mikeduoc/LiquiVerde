@@ -82,7 +82,7 @@ Los resultados de Open Food Facts se atribuyen y muestran como reportados. En [F
 
 ## Optimizar una lista
 
-Desde el catálogo, agrega productos y ajusta las cantidades, prioridades opcionales y permisos de sustitución. Indica el presupuesto y elige Ahorro, Equilibrado o Sostenible. También puedes editar los tres pesos. Consolida las cantidades de productos de un mismo grupo de equivalencia. La lista se mantiene en la sesión de la vista y la API usa precios de SQLite.
+Desde el catálogo, agrega productos y ajusta las cantidades, prioridades opcionales y permisos de sustitución. Indica el presupuesto y elige Ahorro, Equilibrado o Sostenible. También puedes editar los tres pesos. Consolida las cantidades de productos de un mismo grupo de equivalencia. El navegador conserva el borrador, el presupuesto y las preferencias por origen. La API usa precios de SQLite.
 
 ```powershell
 $body = @{
@@ -124,5 +124,7 @@ node apps/web/test/browser.cjs
 Consulta [decisiones de interfaz y capturas](docs/UI_UX.md).
 
 ## Estado de integración
+
+Usa **Comparador** para revisar hasta cuatro productos locales y distinguir el precio por envase, el unitario y el costo efectivo. Después de optimizar, usa **Guardar optimización** para que el resultado aparezca en **Dashboard**. El historial y los indicadores corresponden a simulaciones guardadas en el navegador. [Comparador y planificación local](docs/PLANNING.md)
 
 La [matriz y el informe de integración](docs/INTEGRATION_REPORT.md) reúnen requisitos oficiales, regresiones, seguridad y prioridades de entrega. Para ejecutar el flujo de navegador sin regenerar capturas, usa `$env:LIQUIVERDE_SKIP_SCREENSHOTS='1'` antes del comando de Edge. La instalación inicial requiere acceso al registro npm. Las pruebas de las funciones existentes usan SQLite local y respuestas externas simuladas.

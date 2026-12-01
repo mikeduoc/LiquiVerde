@@ -4,9 +4,11 @@ import { Substitution } from './substitution';
 import { chooseSubstitute, groupKey, type Draft } from './shopping-draft';
 import { AddButton, ProductTile } from './catalog-view';
 import { Icon, Notice, Tag, ViewTitle, money, number, percent } from './ui';
+import { CompareButton } from './comparison-selection';
 
 type Analysis = Awaited<ReturnType<typeof analyze>>;
-type ProductProps = { drafts: Draft[]; setDrafts: (value: Draft[]) => void; add: (product: Product) => void; categoryName: (id: string | null) => string };
+type ProductProps = { drafts: Draft[]; setDrafts: (value: Draft[]) => void; add: (product: Product) => void; categoryName: (id: string | null) => string;
+  comparison: string[]; compare: (id: string) => void };
 type Target = { kind: 'id' | 'barcode'; value: string };
 type Result = { state: 'loading' } | { state: 'error'; message: string } | { state: 'success'; value: Analysis };
 
@@ -85,7 +87,8 @@ function Card({ analysis, nested, ...props }: ProductProps & { analysis: Analysi
           <div><dt>Precio por envase</dt><dd>{price ? money.format(price.clp) : 'Desconocido'}</dd></div>
           <div><dt>Precio comparable</dt><dd>{price?.comparable ? money.format(price.comparable.clp) + '/' + price.comparable.unit : 'Desconocido'}</dd></div>
         </dl>
-        <AddButton product={product} drafts={props.drafts} add={props.add} />
+        <div className="actions"><AddButton product={product} drafts={props.drafts} add={props.add} />
+          <CompareButton id={product.id} name={product.name} ids={props.comparison} add={props.compare} /></div>
         <details className="limitations"><summary>Procedencia y evidencia</summary>
           <p>Producto · {product.source}</p>
           {price && <p>Precio · {price.source} · {price.observedOn ?? 'Fecha desconocida'} · {price.classification}</p>}
@@ -96,6 +99,7 @@ function Card({ analysis, nested, ...props }: ProductProps & { analysis: Analysi
     </article>
     <Sustainability value={analysis.analysis} />
     <Substitution key={product.id} product={product} draft={props.drafts.find(row => row.productId === product.id)}
+      comparison={props.comparison} compare={props.compare}
       onChoose={(result, row) => props.setDrafts(chooseSubstitute(props.drafts, result.product.id, {
         productId: row.candidate.productId, name: row.candidate.name, quantity: String(result.requested.quantity),
         unit: result.requested.unit, groupKey: groupKey(result.product.category, result.product.group, row.candidate.unit)

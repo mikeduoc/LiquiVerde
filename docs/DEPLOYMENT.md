@@ -45,6 +45,8 @@ Con Node 24 disponible de forma opcional, ejecuta la comprobación HTTP contra l
 node docker/smoke.cjs http://127.0.0.1:8080
 ```
 
-La prueba de Edge admite `LIQUIVERDE_TEST_BASE_URL` con la URL de Compose. Ese modo prueba el backend y los archivos estáticos reales, omite las consultas externas y conserva las capturas versionadas. La ejecución de navegador sin esa variable arranca Nest y Vite locales y simula Open Food Facts.
+La prueba de Edge admite `LIQUIVERDE_TEST_BASE_URL` con la URL de Compose. Ese modo prueba el backend y los archivos estáticos reales y omite las consultas externas. La ejecución de navegador sin esa variable arranca Nest y Vite locales y simula Open Food Facts. Usa `LIQUIVERDE_SKIP_SCREENSHOTS=1` y `LIQUIVERDE_CAPTURE_010=1` para regenerar solo las capturas del comparador y la planificación.
 
 El workflow ejecuta `npm ci`, generación de Prisma, migraciones, seed, ESLint, builds, Jest y Vitest en Ubuntu 24.04 con Node 24.22.3. Construye y arranca Compose, ejecuta las comprobaciones HTTP y limpia el proyecto y el volumen aislados de la ejecución. Se activa en push a main, pull requests hacia main o por ejecución manual. Usa `contents: read` y acciones fijadas por SHA. La validación local se registra en el informe, y el resultado de GitHub Actions depende de la primera ejecución publicada. [Workflow](../.github/workflows/ci.yml) · [Guía de seguridad de Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+
+En 010, la comprobación HTTP incluye el comparador y diez operaciones documentadas. El volumen conserva el catálogo de SQLite. La lista, las preferencias y el historial pertenecen al origen web del navegador. [Planificación local](PLANNING.md)

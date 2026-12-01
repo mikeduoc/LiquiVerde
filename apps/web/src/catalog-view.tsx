@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { products, categories, type Product } from './api';
 import { Icon, Notice, Tag, ViewTitle, money, number, type IconName } from './ui';
 import type { Draft } from './shopping-draft';
+import { CompareButton } from './comparison-selection';
 
 type Category = Awaited<ReturnType<typeof categories>>[number];
 const categoryIcons: Record<string, [IconName, string]> = {
@@ -26,7 +27,9 @@ export function AddButton({ product, drafts, add }: { product: Product; drafts: 
   </button>;
 }
 
-function Card({ product, label, drafts, add }: { product: Product; label?: string; drafts: Draft[]; add: (p: Product) => void }) {
+function Card({ product, label, drafts, add, comparison, compare }: {
+  product: Product; label?: string; drafts: Draft[]; add: (p: Product) => void; comparison: string[]; compare: (id: string) => void;
+}) {
   const price = product.prices[0];
   return <article className="product-card">
     <div className="card-image-link"><ProductTile category={product.category} /></div>
@@ -36,13 +39,15 @@ function Card({ product, label, drafts, add }: { product: Product; label?: strin
       <p className="product-meta">{product.brand ?? 'Marca desconocida'} · {number.format(product.quantity)} {product.unit}</p>
       <div className="product-price"><strong>{price ? money.format(price.clp) : 'Desconocido'}</strong>{price && <span> por envase</span>}</div>
       <p className="unit-price">{price?.comparable ? money.format(price.comparable.clp) + '/' + price.comparable.unit : 'Precio unitario desconocido'}</p>
-      <AddButton product={product} drafts={drafts} add={add} />
+      <div className="actions"><AddButton product={product} drafts={drafts} add={add} />
+        <CompareButton id={product.id} name={product.name} ids={comparison} add={compare} /></div>
     </div>
   </article>;
 }
 
-export function CatalogView({ active, options, categoryFailed, drafts, add }: {
+export function CatalogView({ active, options, categoryFailed, drafts, add, comparison, compare }: {
   active: boolean; options: Category[]; categoryFailed: boolean; drafts: Draft[]; add: (p: Product) => void;
+  comparison: string[]; compare: (id: string) => void;
 }) {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState({ q: '', category: '', page: 1, sort: 'name-asc' });
@@ -95,7 +100,8 @@ export function CatalogView({ active, options, categoryFailed, drafts, add }: {
         <div className="catalog-summary"><p role="status"><strong>{page.total}</strong> {page.total === 1 ? 'producto encontrado' : 'productos encontrados'}</p>
           <span>Página {page.page} de {pageCount}</span></div>
         <div className="product-grid">{page.items.map(product =>
-          <Card key={product.id} product={product} label={options.find(item => item.id === product.category)?.name} drafts={drafts} add={add} />)}</div>
+          <Card key={product.id} product={product} label={options.find(item => item.id === product.category)?.name}
+            drafts={drafts} add={add} comparison={comparison} compare={compare} />)}</div>
         {pageCount > 1 && <nav aria-label="Paginación del catálogo" className="pagination">
           <button className="button button-secondary" disabled={page.page <= 1} onClick={() => apply({ ...filters, page: page.page - 1 })}>Anterior</button>
           <span>Página {page.page} de {pageCount}</span>

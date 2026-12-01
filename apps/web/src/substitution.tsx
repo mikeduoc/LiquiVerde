@@ -5,12 +5,14 @@ import type { Draft } from './shopping-draft';
 import { substitutes, type Alternative, type SubstitutionResult } from './substitution-api';
 
 import { Icon, Notice, Tag, money, percent } from './ui';
+import { CompareButton } from './comparison-selection';
 const number = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 4 });
 const signed = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const labels = { cheapest: 'Menor costo efectivo', environmental: 'Mejora ambiental', social: 'Mejora social', preferences: 'Mejora según tus pesos' };
 
-function AlternativeList({ rows, title, onChoose, replacing }: {
+function AlternativeList({ rows, title, onChoose, replacing, comparison, compare }: {
   rows: Alternative[]; title: string; onChoose: (row: Alternative) => void; replacing: boolean;
+  comparison?: string[]; compare?: (id: string) => void;
 }) {
   if (!rows.length) return null;
   return <section>
@@ -29,14 +31,16 @@ function AlternativeList({ rows, title, onChoose, replacing }: {
         <p>Utilidad del ranking · {number.format(row.score)}/100 · Cobertura · {percent.format(row.coverage)}</p>
         <details className="limitations"><summary>Por qué aparece esta alternativa</summary><ul>{row.explanation.map(reason => <li key={reason}>{reason}</li>)}</ul></details>
         <button type="button" className="button button-secondary" onClick={() => onChoose(row)}>{replacing ? 'Reemplazar en la lista por ' : 'Agregar a la lista '}{item.name}</button>
+        {comparison && compare && <CompareButton id={item.productId} name={item.name} ids={comparison} add={compare} />}
       </li>;
     })}</ol>
   </section>;
 }
 
-export function Substitution({ product, draft, onChoose }: {
+export function Substitution({ product, draft, onChoose, comparison, compare }: {
   product: Product; draft: Draft | undefined;
   onChoose: (result: SubstitutionResult, choice: Alternative) => void;
+  comparison: string[]; compare: (id: string) => void;
 }) {
   const [quantity, setQuantity] = useState(draft?.quantity ?? String(product.quantity));
   const [unit, setUnit] = useState(draft?.unit ?? product.unit);
@@ -109,7 +113,8 @@ export function Substitution({ product, draft, onChoose }: {
           return <li key={key}>{labels[key as keyof typeof labels]} · {value.name} ({format})</li>;
         })}
       </ul>}
-      <AlternativeList rows={result.recommended} title="Alternativas con cobertura suficiente" onChoose={choose} replacing={!!draft} />
+      <AlternativeList rows={result.recommended} title="Alternativas con cobertura suficiente" onChoose={choose} replacing={!!draft}
+        comparison={comparison} compare={compare} />
       <AlternativeList rows={result.insufficient} title="Alternativas con cobertura insuficiente" onChoose={choose} replacing={!!draft} />
       {cartMessage && <p role="status">{cartMessage} <a href="#shopping">Ver lista de compras</a></p>}
       {cartError && <Notice mode="error">{cartError}</Notice>}

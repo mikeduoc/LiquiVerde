@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { optimize, type ShoppingResult } from './shopping-api';
-import { defaultPreferences, preferenceLabels as labels, Preferences, toWeights, validPreferences } from './preferences';
+import { preferenceLabels as labels, Preferences, validPreferences } from './preferences';
 import type { Draft } from './shopping-draft';
+import { draftHasContent, emptyDraft, requestFromDraft, sameRequest, validSnapshot, type DraftState, type HistoryEntry } from './local-storage';
 import { Icon, Notice, Tag, ViewTitle, money, percent } from './ui';
 
 const number = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 6 });
@@ -10,10 +11,11 @@ const costLine = (option: ShoppingResult['lines'][number]['original']) => option
   ? `${option.name} · ${option.packages} envase(s) de ${number.format(option.packageQuantity)} ${option.packageUnit} · ${formatCost(option.cost)}`
   : 'Sin compra';
 
-function Result({ result }: { result: ShoppingResult }) {
+export function Result({ result }: { result: ShoppingResult }) {
   const feasible = result.status === 'feasible';
-  return <section className="surface shopping-result" aria-labelledby="shopping-result">
-    <div className="section-heading"><h2 id="shopping-result">{feasible ? 'Resultado de la optimización' : 'Lista inviable'}</h2>
+  const resultTitle = useId();
+  return <section className="surface shopping-result" aria-labelledby={resultTitle}>
+    <div className="section-heading"><h2 id={resultTitle}>{feasible ? 'Resultado de la optimización' : 'Lista inviable'}</h2>
       <Tag tone={feasible ? 'green' : 'amber'}>{feasible ? 'Factible' : 'Presupuesto o alternativas insuficientes'}</Tag></div>
     <p role="status">{result.explanation}</p>
     <dl className="result-metrics">
@@ -59,29 +61,38 @@ function Result({ result }: { result: ShoppingResult }) {
   </section>;
 }
 
-export function Shopping({ drafts, setDrafts }: { drafts: Draft[]; setDrafts: (rows: Draft[]) => void }) {
-  const [budget, setBudget] = useState('5000');
-  const [preferences, setPreferences] = useState(defaultPreferences);
-  const [result, setResult] = useState<ShoppingResult>();
+export function Shopping({ draft, change, entries, save }: {
+  draft: DraftState; change: (update: (value: DraftState) => DraftState) => void;
+  entries: HistoryEntry[]; save: (entry: HistoryEntry) => string;
+}) {
+  const { rows: drafts, budget, preferences } = draft;
+  const [outcome, setOutcome] = useState<HistoryEntry>();
+  const [saveMessage, setSaveMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), []);
   const update = (index: number, patch: Partial<Draft>) =>
-    setDrafts(drafts.map((item, i) => i === index ? { ...item, ...patch } : item));
+    change(previous => ({ ...previous, rows: previous.rows.map((item, i) => i === index ? { ...item, ...patch } : item) }));
 
   const validBudget = /^\d+$/.test(budget) && Number(budget) <= 500000;
   const validWeights = validPreferences(preferences);
+  const request = requestFromDraft(draft);
+  const stale = !!outcome && (!request || !sameRequest(outcome.request, request));
+  const alreadySaved = !!outcome && entries.some(entry => entry.id === outcome.id);
   async function submit() {
-    if (active.current || !validBudget || !validWeights || drafts.length === 0) return;
+    if (active.current || !request) return;
     const controller = new AbortController();
     active.current = controller;
     setLoading(true);
     setError('');
-    setResult(undefined);
-    const needs = drafts.map(({ productId, quantity, unit, required, priority, allowAlternatives }) =>
-      ({ productId, quantity: Number(quantity), unit, required, priority: Number(priority), allowAlternatives }));
-    try { setResult(await optimize({ budget: Number(budget), weights: toWeights(preferences), needs }, controller.signal)); }
+    setOutcome(undefined);
+    setSaveMessage('');
+    try {
+      const result = await optimize(request, controller.signal);
+      if (!validSnapshot(request, result)) throw new Error('El resultado no corresponde a la solicitud enviada.');
+      setOutcome({ id: crypto.randomUUID(), calculatedAt: new Date().toISOString(), draft, request, result });
+    }
     catch (error: unknown) {
       if (!controller.signal.aborted) setError(error instanceof Error && !/^(?:Failed to fetch|Error HTTP)/.test(error.message)
         ? error.message : 'No se pudo conectar con el optimizador. Intenta nuevamente.');
@@ -94,6 +105,12 @@ export function Shopping({ drafts, setDrafts }: { drafts: Draft[]; setDrafts: (r
   return <section id="shopping">
     <ViewTitle title="Mi lista de compras" description="Ajusta tus cantidades y compara el resultado con el presupuesto que quieres respetar." icon="basket">
       <a href="#/catalogo" className="button button-secondary"><Icon name="plus" size={18} />Añadir productos</a>
+      {draftHasContent(draft) &&
+        <button className="button button-secondary" type="button" disabled={loading} onClick={() => {
+          if (window.confirm('¿Limpiar la lista, el presupuesto y las preferencias del borrador?')) {
+            change(() => emptyDraft); setOutcome(undefined); setSaveMessage(''); setError('');
+          }
+        }}>Limpiar borrador</button>}
     </ViewTitle>
     {drafts.length === 0 && <Notice>Tu lista está vacía. Elige alimentos del catálogo para comenzar.</Notice>}
     <form className="shopping-form" onSubmit={event => { event.preventDefault(); void submit(); }}>
@@ -114,24 +131,36 @@ export function Shopping({ drafts, setDrafts }: { drafts: Draft[]; setDrafts: (r
                 onChange={e => update(i, { priority: e.target.value })} /></label>}
             </div>
             <button type="button" className="button button-quiet" aria-label={'Quitar ' + item.name}
-              onClick={() => setDrafts(drafts.filter((_, j) => i !== j))}>Quitar producto</button>
+              onClick={() => change(previous => ({ ...previous, rows: previous.rows.filter((_, j) => i !== j) }))}>Quitar producto</button>
           </fieldset>)}
         </section>
         <section className="surface shopping-settings" aria-labelledby="shopping-settings-title">
           <h2 id="shopping-settings-title">Presupuesto y preferencias</h2>
           <label>Presupuesto en CLP <input type="number" required min="0" max="500000" value={budget}
-            aria-invalid={!validBudget} onChange={e => setBudget(e.target.value)} /></label>
+            aria-invalid={!validBudget} onChange={e => { const budget = e.target.value; change(previous => ({ ...previous, budget })); }} /></label>
           {!validBudget && <p className="field-error" role="status">Ingresa un presupuesto entero entre 0 y 500.000 CLP.</p>}
-          <Preferences value={preferences} onChange={setPreferences} />
+          <Preferences value={preferences} onChange={preferences => change(previous => ({ ...previous, preferences }))} />
           {!validWeights && <p className="field-error" role="status">Los tres porcentajes deben sumar 100 %.</p>}
-          <p className="muted">{result ? 'Costo original del último cálculo · ' + formatCost(result.originalCost) :
+          {drafts.length > 0 && validBudget && validWeights && !request &&
+            <p className="field-error" role="status">Revisa las cantidades, la precisión de las unidades y las prioridades.</p>}
+          <p className="muted">{outcome && !stale ? 'Costo original del último cálculo · ' + formatCost(outcome.result.originalCost) :
             'El costo original se calcula con los envases necesarios al optimizar.'}</p>
-          <button className="button button-primary" disabled={!validBudget || !validWeights}><Icon name="chart" size={18} />Optimizar lista</button>
+          <button className="button button-primary" disabled={!request}><Icon name="chart" size={18} />Optimizar lista</button>
         </section>
       </fieldset>
     </form>
     {loading && <Notice mode="loading">Optimizando lista…</Notice>}
     {error && <Notice mode="error">{error}</Notice>}
-    {result && <div className="last-result"><p className="muted">Último cálculo enviado</p><Result result={result} /></div>}
+    {outcome && <div className="last-result">
+      {stale ? <Notice>Resultado desactualizado. Vuelve a optimizar para aplicar los cambios del borrador.</Notice> : <>
+        <p className="muted">Último cálculo enviado</p><Result result={outcome.result} />
+        <div className="actions history-actions">
+          <button type="button" className="button button-primary" disabled={alreadySaved}
+            onClick={() => setSaveMessage(save(outcome))}>{alreadySaved ? 'Optimización guardada' : 'Guardar optimización'}</button>
+          <a className="button button-secondary" href="#/dashboard">Ver historial</a>
+        </div>
+        {saveMessage && <p role="status">{saveMessage}</p>}
+      </>}
+    </div>}
   </section>;
 }

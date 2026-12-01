@@ -36,6 +36,9 @@ async function run() {
   assert.equal((await json('/api/products/barcode/TEST-001/analysis')).origin, 'local');
   const substitutions = await json('/api/products/demo-01/substitutes?quantity=1&unit=kg');
   assert.ok(substitutions.recommended.length > 0);
+  const comparison = await json('/api/comparisons/products?ids=demo-01,demo-arroz-1-1&quantity=900&unit=g');
+  assert.deepEqual(comparison.highlights.cost, ['demo-01']);
+  assert.deepEqual(comparison.items.map(item => item.purchase.cost), [1490, 1720]);
 
   const needs = [{ productId: product.id, quantity: 1, unit: 'kg', required: true, priority: 1,
     allowAlternatives: true }];
@@ -48,11 +51,11 @@ async function run() {
   assert.match(await (await get('/api/docs')).text(), /Swagger UI/i);
   await get('/api/docs/swagger-ui.css');
   const spec = await json('/api/docs-json');
-  assert.equal(Object.keys(spec.paths).length, 9);
+  assert.equal(Object.keys(spec.paths).length, 10);
   await get('/.env', {}, 404);
   await get('/references/Test_tecnico_Software_Engineer_I.txt', {}, 404);
   await get('/apps/api/prisma/liquiverde.db', {}, 404);
-  console.log('Frontend, proxy, nueve operaciones, Swagger, optimización y rutas privadas verificados.');
+  console.log('Frontend, proxy, diez operaciones, Swagger, comparador y rutas privadas verificados.');
 }
 
 run().catch(error => { console.error(error); process.exitCode = 1; });

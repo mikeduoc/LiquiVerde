@@ -41,3 +41,14 @@ El script verifica 360×800, 390×844, 768×1024, 1024×768, 1366×768 y 1920×1
 Archivo [hero-groceries.jpg](../apps/web/src/assets/hero-groceries.jpg). Se generó con la herramienta integrada ImageGen a partir del siguiente prompt y se codificó en JPEG para la web. La fotografía ilustra la compra en general y los iconos de catálogo representan categorías.
 
 > Use case: photorealistic-natural. Asset: original editorial homepage photograph for a Chilean grocery shopping planner. Portrait-leaning 4:5 composition, overhead still life, a reusable natural cream canvas grocery bag filled with dark leafy greens and fresh pears on a saturated mustard yellow textured tabletop, a few loose green beans and a lemon near the bag, bright directional daylight, natural shadows, tactile and joyful, polished retail editorial photography. Bag centrally framed with all significant contents inside the middle 75 percent. No human, no writing, no packaging, no labels, no logos, no graphics, no watermark. The photo represents groceries in general, not any catalog item.
+
+## Comparador y planificación local
+
+Las seis opciones principales se distribuyen en dos filas en móvil. La tabla del comparador tiene encabezados de fila y columna y un contenedor enfocable para el desplazamiento horizontal en selecciones amplias. Los destacados dicen «Destacado» o «Empate». Los gráficos del dashboard usan una escala común desde cero, importes en texto y etiquetas para aumentos de costo y datos desconocidos.
+
+| Vista | Escritorio 1366 × 768 | Móvil emulado 390 × 844 |
+|---|---|---|
+| Comparador | [Captura](screenshots/010-comparador-escritorio.png) | [Captura](screenshots/010-comparador-movil.png) |
+| Dashboard | [Captura](screenshots/010-dashboard-escritorio.png) | [Captura](screenshots/010-dashboard-movil.png) |
+| Historial | [Captura](screenshots/010-historial-escritorio.png) | [Captura](screenshots/010-historial-movil.png) |
+| Lista persistida | [Captura](screenshots/010-lista-persistida-escritorio.png) | [Captura](screenshots/010-lista-persistida-movil.png) |

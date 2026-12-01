@@ -8,7 +8,7 @@ const presets = {
 };
 export const defaultPreferences = presets.Equilibrado;
 export const preferenceLabels = { economic: 'Económico', environmental: 'Ambiental', social: 'Social' };
-type PreferencesValue = Record<keyof Weights, string>;
+export type PreferencesValue = Record<keyof Weights, string>;
 
 export function toWeights(value: PreferencesValue): Weights {
   return {
@@ -22,17 +22,20 @@ export function validPreferences(value: PreferencesValue) {
     Math.abs(values.reduce((sum, text) => sum + Number(text), 0) - 100) <= 1e-7;
 }
 export function Preferences({ value, onChange }: { value: PreferencesValue; onChange: (weights: PreferencesValue) => void }) {
-  const [profile, setProfile] = useState<keyof typeof presets | 'Personalizado'>('Equilibrado');
+  const [custom, setCustom] = useState<PreferencesValue>();
+  const names = Object.keys(presets) as (keyof typeof presets)[];
+  const profile = custom === value ? 'Personalizado' : names.find(name =>
+    (Object.keys(preferenceLabels) as (keyof Weights)[]).every(key => value[key] === presets[name][key])) ?? 'Personalizado';
   return <>
     <label>Preferencia <select value={profile} onChange={event => {
       const chosen = event.target.value as typeof profile;
-      setProfile(chosen);
+      setCustom(chosen === 'Personalizado' ? value : undefined);
       if (chosen !== 'Personalizado') onChange(presets[chosen]);
     }}>
       {Object.keys(presets).map(name => <option key={name}>{name}</option>)}<option>Personalizado</option>
     </select></label>
     <div className="preference-fields">{(Object.keys(preferenceLabels) as (keyof Weights)[]).map(key =>
       <label key={key}>{preferenceLabels[key]} (%) <input type="number" required min="0" max="100" step="0.01" value={value[key]} aria-invalid={!validPreferences(value)}
-        onChange={event => { setProfile('Personalizado'); onChange({ ...value, [key]: event.target.value }); }} /></label>)}</div>
+        onChange={event => { const next = { ...value, [key]: event.target.value }; setCustom(next); onChange(next); }} /></label>)}</div>
   </>;
 }

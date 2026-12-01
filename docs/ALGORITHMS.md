@@ -69,3 +69,7 @@ La utilidad R = Σ(wᵢ × sᵢ)/Σ(wᵢ) usa todos los pesos en el denominador 
 Las opciones elegibles preceden a las de cobertura insuficiente. Dentro de cada sección se desempata por utilidad descendente, costo ascendente, cobertura descendente, excedente ascendente e ID ascendente. El orden conserva primero la preferencia solicitada y después favorece desembolso, evidencia y menor excedente. Las menciones específicas de costo, ambiente y sociedad solo se emiten para una mejora estricta en la dimensión correspondiente. La selección se calcula sobre todos los candidatos válidos antes del límite de presentación. Evaluar M candidatos usa O(M) tiempo y espacio, y ordenarlos lleva O(M log M) tiempo. La clasificación para una sola necesidad no optimiza una cesta sujeta a un presupuesto compartido.
 
 Para 1 kg de demo-01, el original cuesta 1490 CLP. Entre 9 alternativas, 6 alcanzan el umbral con los pesos predeterminados. El rango completo es 1470–2840 CLP. demo-arroz-1-4 cuesta 1470 CLP, ahorra 20 CLP, sube de 50 a 80 puntos ambientales y empata en 40 sociales. Su utilidad es 0,50 × 100 + 0,35 × 80 + 0,15 × 40 = 84 con cobertura completa. La respuesta con limit=1 conserva los conteos y el rango completos.
+
+## Comparación y agregación de resultados
+
+El comparador usa quantityTicks, purchase y las reglas existentes de equivalencia. El dashboard resume resultados guardados mediante el cociente de sumas comparables y medias de diferencias en puntos. Los tres algoritmos conservan sus fórmulas. [Reglas y ejemplos numéricos](PLANNING.md)
