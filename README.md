@@ -103,3 +103,8 @@ La aplicación está verificada en local y preparada para preproducción. El per
 Codex asistió en la arquitectura, la implementación de los algoritmos y la interfaz, la generación del dataset ficticio, el diagnóstico de errores, las pruebas automatizadas y la preparación de Docker, CI y HTTPS. ImageGen generó la fotografía editorial de portada. Las capturas de esta documentación se tomaron de la aplicación ejecutada en Edge.
 
 La validación incluye compilaciones, pruebas automatizadas, consultas HTTP y verificaciones funcionales de navegador. [Registro de asistencia y verificación por fase](docs/AI_USAGE.md)
+
+## Futuras Mejoras
+
+- Agregar imagenes a catalogos
+- Optimizar mas la app
